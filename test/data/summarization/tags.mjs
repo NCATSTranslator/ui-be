@@ -18,6 +18,7 @@ const suite = {
     make_predicate_tag: _test_make_predicate_tag(),
     make_tdl_tag: _test_make_tdl_tag(),
     make_node_type_tag: _test_make_node_type_tag(),
+    make_result_type_tag: _test_make_result_type_tag(),
     make_ara_tag: _test_make_ara_tag(),
     make_path_length_tag: _test_make_path_length_tag(),
     make_node_query_tag: _test_make_node_query_tag(),
@@ -223,6 +224,19 @@ function _test_make_node_type_tag() {
     multi_word: {
       args: ['Small Molecule'],
       expected: new taglib.Tag({id: 'p/pc/Small Molecule', name: 'Small Molecule'})
+    }
+  });
+}
+
+function _test_make_result_type_tag() {
+  return test.make_function_test({
+    gene: {
+      args: ['Gene'],
+      expected: new taglib.Tag({id: 'r/rc/Gene', name: 'Gene'})
+    },
+    multi_word: {
+      args: ['Small Molecule'],
+      expected: new taglib.Tag({id: 'r/rc/Small Molecule', name: 'Small Molecule'})
     }
   });
 }
