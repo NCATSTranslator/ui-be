@@ -32,9 +32,40 @@ function _test_analysis_to_summary_analysis() {
       "args": [
         {
           "edge_bindings": {
-            "ab1": [
-              { "id": "eb1" }
-            ]
+            "ab1": { "ids": ["eb1"] }
+          }
+        },
+        simple_kgraph(),
+        {}
+      ],
+      "expected": {
+        "type": "edge",
+        "score": 0,
+        "root": {
+          "id": "root",
+          "_edge_ids": ["eb1"]
+        },
+        "node_ids": ["nb1", "nb2"],
+        "_graphs": {
+          "root": {
+            "id": "root",
+            "_edge_ids": ["eb1"]
+          }
+        },
+        "_edges": {
+          "eb1": {
+            "id": "eb1",
+            "_graph_ids": []
+          }
+        }
+      },
+      "config_loader": () => bl.load_biolink(biolink_config()),
+    },
+    "trapi-1.6-edge-bindings": {
+      "args": [
+        {
+          "edge_bindings": {
+            "ab1": [{ "id": "eb1", "attributes": [] }]
           }
         },
         simple_kgraph(),
@@ -67,9 +98,7 @@ function _test_analysis_to_summary_analysis() {
       "args": [
         {
           "edge_bindings": {
-            "ab1": [
-              { "id": "eb1" }
-            ]
+            "ab1": { "ids": ["eb1"] }
           }
         },
         with_support_kgraph(),
@@ -121,10 +150,7 @@ function _test_analysis_to_summary_analysis() {
       "args": [
         {
           "edge_bindings": {
-            "ab1": [
-              { "id": "eb1" },
-              { "id": "eb2" }
-            ]
+            "ab1": { "ids": ["eb1", "eb2"] }
           }
         },
         with_nested_support_kgraph(),
@@ -840,9 +866,7 @@ function _simple_summary_analysis() {
     args: [
       {
         "edge_bindings": {
-          "ab1": [
-            { "id": "eb1" }
-          ]
+          "ab1": { "ids": ["eb1"] }
         }
       },
       simple_kgraph(),
@@ -871,9 +895,7 @@ function _with_support_summary_analysis() {
     args: [
       {
         "edge_bindings": {
-          "ab1": [
-            { "id": "eb1" }
-          ]
+          "ab1": { "ids": ["eb1"] }
         }
       },
       with_support_kgraph(),
@@ -909,10 +931,7 @@ function _with_nested_support_summary_analysis() {
     args: [
       {
         "edge_bindings": {
-          "ab1": [
-            { "id": "eb1" },
-            { "id": "eb2" }
-          ]
+          "ab1": { "ids": ["eb1", "eb2"] }
         }
       },
       with_nested_support_kgraph(),
@@ -980,9 +999,7 @@ function _dead_support_summary_analysis() {
     args: [
       {
         "edge_bindings": {
-          "ab1": [
-            { "id": "eb1" }
-          ]
+          "ab1": { "ids": ["eb1"] }
         }
       },
       dead_support_kgraph(),
@@ -1016,9 +1033,7 @@ function _path_binding_summary_analysis() {
     args: [
       {
         "path_bindings": {
-          "pb1": [
-            { "id": "ax1" }
-          ]
+          "pb1": { "ids": ["ax1"] }
         },
         "score": 0.9
       },

@@ -1,23 +1,34 @@
 export { suite }
 
 import * as test from "#test/lib/common.mjs";
-import { load_trapi, CONSTANTS, _QNode, _QEdge, _QEdgeQualifierSet, _QEdgeQualifier, _QPath, _QGraph } from "#lib/trapi/core.mjs";
+import {
+  load_trapi,
+  CONSTANTS,
+  _QNode,
+  _QEdge,
+  _QPath,
+  _QGraph,
+  _MissingKnowledgeGraphError
+} from "#lib/trapi/core.mjs";
 
 const suite = {
   tests: {
     client_request_to_trapi_query: _test_client_request_to_trapi_query(),
+    set_query_validation: _test_set_query_validation(),
     get_pk: _test_get_pk(),
+    has_message: _test_has_message(),
     get_results: _test_get_results(),
     get_auxiliary_graphs: _test_get_auxiliary_graphs(),
     get_auxiliary_graph: _test_get_auxiliary_graph(),
     get_auxiliary_graph_edges: _test_get_auxiliary_graph_edges(),
-    get_edge_bindings: _test_get_edge_bindings(),
-    get_node_bindings: _test_get_node_bindings(),
-    get_path_bindings: _test_get_path_bindings(),
-    get_binding_id: _test_get_binding_id(),
+    get_edge_binding_ids: _test_get_edge_binding_ids(),
+    get_node_binding_ids: _test_get_node_binding_ids(),
+    get_path_binding_ids: _test_get_path_binding_ids(),
+    get_path_binding_edges: _test_get_path_binding_edges(),
     get_analyses: _test_get_analyses(),
     get_resource_id: _test_get_resource_id(),
     get_analysis_score: _test_get_analysis_score(),
+    is_pathfinder_analysis: _test_is_pathfinder_analysis(),
     get_ordering_components: _test_get_ordering_components(),
     get_normalized_score: _test_get_normalized_score(),
     get_kgraph: _test_get_kgraph(),
@@ -49,12 +60,11 @@ const suite = {
     _Query: _test_Query(),
     _QNode: _test_QNode(),
     _QEdge: _test_QEdge(),
-    _QEdgeQualifierSet: _test_QEdgeQualifierSet(),
-    _QEdgeQualifier: _test_QEdgeQualifier(),
     _QPath: _test_QPath(),
     _QGraph: _test_QGraph(),
     _InvalidQualifiersError: _test_InvalidQualifiersError(),
-    _MissingQueryGraphError: _test_MissingQueryGraphError()
+    _MissingQueryGraphError: _test_MissingQueryGraphError(),
+    _MissingKnowledgeGraphError: _test_MissingKnowledgeGraphError()
   },
   skip: {
     load_trapi: true,
@@ -126,24 +136,15 @@ function _test_client_request_to_trapi_query() {
                 "object": "on",
                 "knowledge_type": "inferred",
                 "predicates": ["biolink:affects"],
-                "qualifier_constraints": [
-                  {
-                    "qualifier_set": [
-                      {
-                        "qualifier_type_id": "biolink:qualified_predicate",
-                        "qualifier_value": "biolink:causes"
-                      },
-                      {
-                        "qualifier_type_id": "biolink:object_aspect_qualifier",
-                        "qualifier_value": "activity_or_abundance"
-                      },
-                      {
-                        "qualifier_type_id": "biolink:object_direction_qualifier",
-                        "qualifier_value": "increased"
-                      }
-                    ]
-                  }
-                ]
+                "constraints": {
+                  "qualifiers": [
+                    {
+                      "biolink:qualified_predicate": "biolink:causes",
+                      "biolink:object_aspect_qualifier": "activity_or_abundance",
+                      "biolink:object_direction_qualifier": "increased"
+                    }
+                  ]
+                }
               }
             }
           }
@@ -177,24 +178,15 @@ function _test_client_request_to_trapi_query() {
                 "object": "on",
                 "knowledge_type": "inferred",
                 "predicates": ["biolink:affects"],
-                "qualifier_constraints": [
-                  {
-                    "qualifier_set": [
-                      {
-                        "qualifier_type_id": "biolink:qualified_predicate",
-                        "qualifier_value": "biolink:causes"
-                      },
-                      {
-                        "qualifier_type_id": "biolink:object_aspect_qualifier",
-                        "qualifier_value": "activity_or_abundance"
-                      },
-                      {
-                        "qualifier_type_id": "biolink:object_direction_qualifier",
-                        "qualifier_value": "decreased"
-                      }
-                    ]
-                  }
-                ]
+                "constraints": {
+                  "qualifiers": [
+                    {
+                      "biolink:qualified_predicate": "biolink:causes",
+                      "biolink:object_aspect_qualifier": "activity_or_abundance",
+                      "biolink:object_direction_qualifier": "decreased"
+                    }
+                  ]
+                }
               }
             }
           }
@@ -228,24 +220,15 @@ function _test_client_request_to_trapi_query() {
                 "object": "on",
                 "knowledge_type": "inferred",
                 "predicates": ["biolink:affects"],
-                "qualifier_constraints": [
-                  {
-                    "qualifier_set": [
-                      {
-                        "qualifier_type_id": "biolink:qualified_predicate",
-                        "qualifier_value": "biolink:causes"
-                      },
-                      {
-                        "qualifier_type_id": "biolink:object_aspect_qualifier",
-                        "qualifier_value": "activity_or_abundance"
-                      },
-                      {
-                        "qualifier_type_id": "biolink:object_direction_qualifier",
-                        "qualifier_value": "increased"
-                      }
-                    ]
-                  }
-                ]
+                "constraints": {
+                  "qualifiers": [
+                    {
+                      "biolink:qualified_predicate": "biolink:causes",
+                      "biolink:object_aspect_qualifier": "activity_or_abundance",
+                      "biolink:object_direction_qualifier": "increased"
+                    }
+                  ]
+                }
               }
             }
           }
@@ -279,24 +262,15 @@ function _test_client_request_to_trapi_query() {
                 "object": "on",
                 "knowledge_type": "inferred",
                 "predicates": ["biolink:affects"],
-                "qualifier_constraints": [
-                  {
-                    "qualifier_set": [
-                      {
-                        "qualifier_type_id": "biolink:qualified_predicate",
-                        "qualifier_value": "biolink:causes"
-                      },
-                      {
-                        "qualifier_type_id": "biolink:object_aspect_qualifier",
-                        "qualifier_value": "activity_or_abundance"
-                      },
-                      {
-                        "qualifier_type_id": "biolink:object_direction_qualifier",
-                        "qualifier_value": "decreased"
-                      }
-                    ]
-                  }
-                ]
+                "constraints": {
+                  "qualifiers": [
+                    {
+                      "biolink:qualified_predicate": "biolink:causes",
+                      "biolink:object_aspect_qualifier": "activity_or_abundance",
+                      "biolink:object_direction_qualifier": "decreased"
+                    }
+                  ]
+                }
               }
             }
           }
@@ -376,7 +350,7 @@ function _test_client_request_to_trapi_query() {
                 "object": "on",
                 "constraints": [
                   {
-                    "intermediate_categories": ["biolink:Gene"]
+                    "required_intermediate_categories": ["biolink:Gene"]
                   }
                 ]
               }
@@ -501,6 +475,108 @@ function _test_client_request_to_trapi_query() {
   });
 }
 
+function _test_set_query_validation() {
+  return test.make_function_test({
+    validation_requested: {
+      args: [
+        {
+          "message": {
+            "query_graph": {
+              "nodes": {
+                "sn": {"categories": ["biolink:ChemicalEntity"]},
+                "on": {"ids": ["MONDO:123"], "categories": ["biolink:Disease"]}
+              },
+              "edges": {
+                "e0": {"subject": "sn", "object": "on", "predicates": ["biolink:treats"], "knowledge_type": "inferred"}
+              }
+            }
+          }
+        },
+        true
+      ],
+      expected: {
+        "message": {
+          "query_graph": {
+            "nodes": {
+              "sn": {"categories": ["biolink:ChemicalEntity"]},
+              "on": {"ids": ["MONDO:123"], "categories": ["biolink:Disease"]}
+            },
+            "edges": {
+              "e0": {"subject": "sn", "object": "on", "predicates": ["biolink:treats"], "knowledge_type": "inferred"}
+            }
+          }
+        },
+        "validate": true
+      }
+    },
+    validation_not_requested: {
+      args: [
+        {
+          "message": {
+            "query_graph": {
+              "nodes": {
+                "sn": {"categories": ["biolink:ChemicalEntity"]},
+                "on": {"ids": ["MONDO:123"], "categories": ["biolink:Disease"]}
+              },
+              "edges": {
+                "e0": {"subject": "sn", "object": "on", "predicates": ["biolink:treats"], "knowledge_type": "inferred"}
+              }
+            }
+          }
+        },
+        false
+      ],
+      expected: {
+        "message": {
+          "query_graph": {
+            "nodes": {
+              "sn": {"categories": ["biolink:ChemicalEntity"]},
+              "on": {"ids": ["MONDO:123"], "categories": ["biolink:Disease"]}
+            },
+            "edges": {
+              "e0": {"subject": "sn", "object": "on", "predicates": ["biolink:treats"], "knowledge_type": "inferred"}
+            }
+          }
+        },
+        "validate": false
+      }
+    },
+    replaces_existing_setting: {
+      args: [
+        {
+          "message": {
+            "query_graph": {
+              "nodes": {
+                "sn": {"categories": ["biolink:ChemicalEntity"]},
+                "on": {"ids": ["MONDO:123"], "categories": ["biolink:Disease"]}
+              },
+              "edges": {
+                "e0": {"subject": "sn", "object": "on", "predicates": ["biolink:treats"], "knowledge_type": "inferred"}
+              }
+            }
+          },
+          "validate": false
+        },
+        true
+      ],
+      expected: {
+        "message": {
+          "query_graph": {
+            "nodes": {
+              "sn": {"categories": ["biolink:ChemicalEntity"]},
+              "on": {"ids": ["MONDO:123"], "categories": ["biolink:Disease"]}
+            },
+            "edges": {
+              "e0": {"subject": "sn", "object": "on", "predicates": ["biolink:treats"], "knowledge_type": "inferred"}
+            }
+          }
+        },
+        "validate": true
+      }
+    }
+  });
+}
+
 function _test_get_pk() {
   return test.make_function_test({
     valid_message: {
@@ -509,6 +585,44 @@ function _test_get_pk() {
     },
     invalid_message: {
       args: [{"ok": "123"}],
+      expected: false
+    }
+  });
+}
+
+function _test_has_message() {
+  return test.make_function_test({
+    response_with_message: {
+      args: [
+        {
+          "logs": [],
+          "message": {
+            "query_graph": {"nodes": {}, "edges": {}},
+            "knowledge_graph": {"nodes": {}, "edges": {}},
+            "results": []
+          }
+        }
+      ],
+      expected: true
+    },
+    response_with_empty_message: {
+      args: [{"logs": [], "message": {}}],
+      expected: true
+    },
+    response_with_null_message: {
+      args: [{"logs": [], "message": null}],
+      expected: false
+    },
+    response_without_message: {
+      args: [{"logs": []}],
+      expected: false
+    },
+    empty_placeholder: {
+      args: [[]],
+      expected: false
+    },
+    missing_response: {
+      args: [null],
       expected: false
     }
   });
@@ -523,35 +637,20 @@ function _test_get_results() {
             "results": [
               {
                 "node_bindings": {
-                  "on": [
-                    {
-                      "id": "NCBIGene:6323",
-                      "query_id": "NCBIGene:6323",
-                      "attributes": []
-                    }
-                  ],
-                  "sn": [
-                    {
-                      "id": "CHEBI:15420",
-                      "query_id": null,
-                      "attributes": []
-                    }
-                  ]
+                  "on": {
+                    "ids": ["NCBIGene:6323"]
+                  },
+                  "sn": {
+                    "ids": ["CHEBI:15420"]
+                  }
                 },
                 "analyses": [
                   {
                     "resource_id": "infores:unsecret-agent",
                     "edge_bindings": {
-                      "t_edge": [
-                        {
-                          "id": "medik:creative_edge#56",
-                          "attributes": []
-                        },
-                        {
-                          "id": "medik:creative_edge#7",
-                          "attributes": []
-                        }
-                      ]
+                      "t_edge": {
+                        "ids": ["medik:creative_edge#56", "medik:creative_edge#7"]
+                      }
                     },
                     "score": 1,
                     "support_graphs": null,
@@ -576,35 +675,20 @@ function _test_get_results() {
       "expected": [
         {
           "node_bindings": {
-            "on": [
-              {
-                "id": "NCBIGene:6323",
-                "query_id": "NCBIGene:6323",
-                "attributes": []
-              }
-            ],
-            "sn": [
-              {
-                "id": "CHEBI:15420",
-                "query_id": null,
-                "attributes": []
-              }
-            ]
+            "on": {
+              "ids": ["NCBIGene:6323"]
+            },
+            "sn": {
+              "ids": ["CHEBI:15420"]
+            }
           },
           "analyses": [
             {
               "resource_id": "infores:unsecret-agent",
               "edge_bindings": {
-                "t_edge": [
-                  {
-                    "id": "medik:creative_edge#56",
-                    "attributes": []
-                  },
-                  {
-                    "id": "medik:creative_edge#7",
-                    "attributes": []
-                  }
-                ]
+                "t_edge": {
+                  "ids": ["medik:creative_edge#56", "medik:creative_edge#7"]
+                }
               },
               "score": 1,
               "support_graphs": null,
@@ -781,9 +865,53 @@ function _test_get_auxiliary_graph_edges() {
   });
 }
 
-function _test_get_edge_bindings() {
+function _test_get_edge_binding_ids() {
   return test.make_function_test({
     "valid_edge_bindings": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "t_edge": {
+              "ids": ["medik:creative_edge#56", "medik:creative_edge#7"]
+            }
+          },
+          "score": 1,
+          "support_graphs": null,
+          "scoring_method": null,
+          "attributes": null
+        }
+      ],
+      "expected": ["medik:creative_edge#56", "medik:creative_edge#7"]
+    },
+    "edge_bindings_for_multiple_qedges": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "e0": {
+              "ids": ["medik:edge#1"]
+            },
+            "e1": {
+              "ids": ["medik:edge#2", "medik:edge#3"]
+            }
+          }
+        }
+      ],
+      "expected": ["medik:edge#1", "medik:edge#2", "medik:edge#3"]
+    },
+    "binding_without_ids": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "t_edge": {}
+          }
+        }
+      ],
+      "expected": ReferenceError
+    },
+    "trapi_1_6_edge_bindings": {
       "args": [
         {
           "resource_id": "infores:unsecret-agent",
@@ -798,25 +926,62 @@ function _test_get_edge_bindings() {
                 "attributes": []
               }
             ]
-          },
-          "score": 1,
-          "support_graphs": null,
-          "scoring_method": null,
-          "attributes": null
+          }
         }
       ],
-      "expected": {
-        "t_edge": [
-          {
-            "id": "medik:creative_edge#56",
-            "attributes": []
-          },
-          {
-            "id": "medik:creative_edge#7",
-            "attributes": []
+      "expected": ["medik:creative_edge#56", "medik:creative_edge#7"]
+    },
+    "trapi_1_6_edge_bindings_for_multiple_qedges": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "e0": [
+              {
+                "id": "medik:edge#1",
+                "attributes": []
+              }
+            ],
+            "e1": [
+              {
+                "id": "medik:edge#2",
+                "attributes": []
+              },
+              {
+                "id": "medik:edge#3",
+                "attributes": []
+              }
+            ]
           }
-        ]
-      }
+        }
+      ],
+      "expected": ["medik:edge#1", "medik:edge#2", "medik:edge#3"]
+    },
+    "trapi_1_6_empty_binding_list": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "t_edge": []
+          }
+        }
+      ],
+      "expected": []
+    },
+    "trapi_1_6_binding_without_id": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "t_edge": [
+              {
+                "attributes": []
+              }
+            ]
+          }
+        }
+      ],
+      "expected": ReferenceError
     },
     "empty_edge_bindings": {
       "args": [
@@ -829,7 +994,7 @@ function _test_get_edge_bindings() {
           "attributes": null
         }
       ],
-      "expected": {}
+      "expected": []
     },
     "missing_edge_bindings": {
       "args": [
@@ -841,46 +1006,31 @@ function _test_get_edge_bindings() {
           "attributes": null
         }
       ],
-      "expected": {}
+      "expected": []
     }
   });
 }
 
-function _test_get_node_bindings() {
+function _test_get_node_binding_ids() {
   return test.make_function_test({
     "valid_node_bindings": {
       "args": [
         {
           "node_bindings": {
-            "on": [
-              {
-                "id": "NCBIGene:6323",
-                "query_id": "NCBIGene:6323",
-                "attributes": []
-              }
-            ],
-            "sn": [
-              {
-                "id": "CHEBI:15420",
-                "query_id": null,
-                "attributes": []
-              }
-            ]
+            "on": {
+              "ids": ["NCBIGene:6323"]
+            },
+            "sn": {
+              "ids": ["CHEBI:15420"]
+            }
           },
           "analyses": [
             {
               "resource_id": "infores:unsecret-agent",
               "edge_bindings": {
-                "t_edge": [
-                  {
-                    "id": "medik:creative_edge#56",
-                    "attributes": []
-                  },
-                  {
-                    "id": "medik:creative_edge#7",
-                    "attributes": []
-                  }
-                ]
+                "t_edge": {
+                  "ids": ["medik:creative_edge#56", "medik:creative_edge#7"]
+                }
               },
               "score": 1,
               "support_graphs": null,
@@ -900,13 +1050,133 @@ function _test_get_node_bindings() {
         },
         "sn"
       ],
-      "expected": [
+      "expected": ["CHEBI:15420"]
+    },
+    "multiple_nodes_bound_to_key": {
+      "args": [
         {
-          "id": "CHEBI:15420",
-          "query_id": null,
-          "attributes": []
-        }
-      ]
+          "node_bindings": {
+            "on": {
+              "ids": ["NCBIGene:6323", "NCBIGene:1017"]
+            },
+            "sn": {
+              "ids": ["CHEBI:15420"]
+            }
+          }
+        },
+        "on"
+      ],
+      "expected": ["NCBIGene:6323", "NCBIGene:1017"]
+    },
+    "binding_without_ids": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": {}
+          }
+        },
+        "sn"
+      ],
+      "expected": []
+    },
+    "ids_not_an_array": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": {
+              "ids": "CHEBI:15420"
+            }
+          }
+        },
+        "sn"
+      ],
+      "expected": []
+    },
+    "trapi_1_6_node_bindings": {
+      "args": [
+        {
+          "node_bindings": {
+            "on": [
+              {
+                "id": "NCBIGene:6323",
+                "attributes": []
+              }
+            ],
+            "sn": [
+              {
+                "id": "CHEBI:15420",
+                "attributes": []
+              }
+            ]
+          }
+        },
+        "sn"
+      ],
+      "expected": ["CHEBI:15420"]
+    },
+    "trapi_1_6_multiple_nodes_bound_to_key": {
+      "args": [
+        {
+          "node_bindings": {
+            "on": [
+              {
+                "id": "NCBIGene:6323",
+                "attributes": []
+              },
+              {
+                "id": "NCBIGene:1017",
+                "query_id": "NCBIGene:6323",
+                "attributes": []
+              }
+            ],
+            "sn": [
+              {
+                "id": "CHEBI:15420",
+                "attributes": []
+              }
+            ]
+          }
+        },
+        "on"
+      ],
+      "expected": ["NCBIGene:6323", "NCBIGene:1017"]
+    },
+    "trapi_1_6_empty_binding_list": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": []
+          }
+        },
+        "sn"
+      ],
+      "expected": []
+    },
+    "trapi_1_6_binding_without_id": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": [
+              {
+                "attributes": []
+              }
+            ]
+          }
+        },
+        "sn"
+      ],
+      "expected": ReferenceError
+    },
+    "null_binding": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": null
+          }
+        },
+        "sn"
+      ],
+      "expected": []
     },
     "no_node_bindings": {
       "args": [
@@ -916,16 +1186,9 @@ function _test_get_node_bindings() {
             {
               "resource_id": "infores:unsecret-agent",
               "edge_bindings": {
-                "t_edge": [
-                  {
-                    "id": "medik:creative_edge#56",
-                    "attributes": []
-                  },
-                  {
-                    "id": "medik:creative_edge#7",
-                    "attributes": []
-                  }
-                ]
+                "t_edge": {
+                  "ids": ["medik:creative_edge#56", "medik:creative_edge#7"]
+                }
               },
               "score": 1,
               "support_graphs": null,
@@ -954,16 +1217,9 @@ function _test_get_node_bindings() {
             {
               "resource_id": "infores:unsecret-agent",
               "edge_bindings": {
-                "t_edge": [
-                  {
-                    "id": "medik:creative_edge#56",
-                    "attributes": []
-                  },
-                  {
-                    "id": "medik:creative_edge#7",
-                    "attributes": []
-                  }
-                ]
+                "t_edge": {
+                  "ids": ["medik:creative_edge#56", "medik:creative_edge#7"]
+                }
               },
               "score": 1,
               "support_graphs": null,
@@ -988,37 +1244,127 @@ function _test_get_node_bindings() {
   });
 }
 
-function _test_get_path_bindings() {
-  const path_binding = {'test-path-binding': 123};
+function _test_get_path_binding_ids() {
   return test.make_function_test({
     valid_path_bindings: {
-      args: [{path_bindings: path_binding}],
-      expected: path_binding
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          path_bindings: {
+            p0: {ids: ['aux_graph_1']}
+          },
+          score: 0.9
+        }
+      ],
+      expected: ['aux_graph_1']
+    },
+    multiple_paths_bound_to_qpath: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          path_bindings: {
+            p0: {ids: ['aux_graph_1', 'aux_graph_2']}
+          }
+        }
+      ],
+      expected: ['aux_graph_1', 'aux_graph_2']
+    },
+    binding_without_ids: {
+      args: [{path_bindings: {p0: {}}}],
+      expected: ReferenceError
+    },
+    trapi_1_6_path_bindings: {
+      args: [{path_bindings: {p0: [{id: 'aux_graph_1'}, {id: 'aux_graph_2'}]}}],
+      expected: ['aux_graph_1', 'aux_graph_2']
+    },
+    trapi_1_6_binding_without_id: {
+      args: [{path_bindings: {p0: [{}]}}],
+      expected: ReferenceError
     },
     empty_path_bindings: {
       args: [{path_bindings: {}}],
-      expected: {}
+      expected: []
     },
     no_path_bindings: {
       args: [{}],
-      expected: {}
+      expected: []
     }
   });
 }
 
-function _test_get_binding_id() {
+function _test_get_path_binding_edges() {
   return test.make_function_test({
-    node_binding: {
-      args: [{id: 'CHEBI:15420', attributes: []}],
-      expected: 'CHEBI:15420'
+    path_bound_to_auxiliary_graph: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          path_bindings: {
+            p0: {ids: ['aux_graph_1']}
+          },
+          score: 0.9
+        },
+        {
+          aux_graph_1: {edges: ['edge_1', 'edge_2'], attributes: []},
+          aux_graph_2: {edges: ['edge_3'], attributes: []}
+        }
+      ],
+      expected: ['edge_1', 'edge_2']
     },
-    edge_binding: {
-      args: [{id: 'medik:creative_edge#56', attributes: []}],
-      expected: 'medik:creative_edge#56'
+    only_first_path_binding_is_used: {
+      args: [
+        {
+          path_bindings: {
+            p0: {ids: ['aux_graph_2', 'aux_graph_1']}
+          }
+        },
+        {
+          aux_graph_1: {edges: ['edge_1', 'edge_2'], attributes: []},
+          aux_graph_2: {edges: ['edge_3'], attributes: []}
+        }
+      ],
+      expected: ['edge_3']
     },
-    missing_id: {
-      args: [{attributes: []}],
-      expected: ReferenceError
+    trapi_1_6_path_bound_to_auxiliary_graph: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          path_bindings: {
+            p0: [{id: 'aux_graph_2'}]
+          },
+          score: 0.9
+        },
+        {
+          aux_graph_1: {edges: ['edge_1', 'edge_2'], attributes: []},
+          aux_graph_2: {edges: ['edge_3'], attributes: []}
+        }
+      ],
+      expected: ['edge_3']
+    },
+    path_bound_to_unknown_auxiliary_graph: {
+      args: [
+        {
+          path_bindings: {
+            p0: {ids: ['aux_graph_9']}
+          }
+        },
+        {
+          aux_graph_1: {edges: ['edge_1', 'edge_2'], attributes: []}
+        }
+      ],
+      expected: []
+    },
+    no_path_bindings: {
+      args: [
+        {
+          edge_bindings: {
+            e0: {ids: ['edge_1']}
+          }
+        },
+        {
+          aux_graph_1: {edges: ['edge_1', 'edge_2'], attributes: []}
+        }
+      ],
+      expected: []
     }
   });
 }
@@ -1036,7 +1382,7 @@ function _test_get_analyses() {
     },
     missing_analyses: {
       args: [{}],
-      expected: ReferenceError
+      expected: []
     }
   });
 }
@@ -1067,6 +1413,87 @@ function _test_get_analysis_score() {
     missing_score: {
       args: [{}],
       expected: 0.0
+    }
+  });
+}
+
+function _test_is_pathfinder_analysis() {
+  return test.make_function_test({
+    path_bindings_only: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          path_bindings: {
+            p0: {ids: ['aux_graph_1']}
+          },
+          score: 0.9
+        }
+      ],
+      expected: true
+    },
+    edge_bindings_only: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          edge_bindings: {
+            e0: {ids: ['edge_1']}
+          },
+          score: 0.9
+        }
+      ],
+      expected: false
+    },
+    edge_and_path_bindings: {
+      args: [
+        {
+          edge_bindings: {
+            e0: {ids: ['edge_1']}
+          },
+          path_bindings: {
+            p0: {ids: ['aux_graph_1']}
+          }
+        }
+      ],
+      expected: false
+    },
+    empty_edge_bindings: {
+      args: [
+        {
+          edge_bindings: {},
+          path_bindings: {
+            p0: {ids: ['aux_graph_1']}
+          }
+        }
+      ],
+      expected: true
+    },
+    trapi_1_6_path_bindings_only: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          path_bindings: {
+            p0: [{id: 'aux_graph_1'}]
+          },
+          score: 0.9
+        }
+      ],
+      expected: true
+    },
+    trapi_1_6_edge_bindings_only: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          edge_bindings: {
+            e0: [{id: 'edge_1', attributes: []}]
+          },
+          score: 0.9
+        }
+      ],
+      expected: false
+    },
+    no_bindings: {
+      args: [{resource_id: 'infores:unsecret-agent'}],
+      expected: true
     }
   });
 }
@@ -1134,6 +1561,64 @@ function _test_get_kgraph() {
           }
         }
       }
+    },
+    "no_data_response": {
+      "args": [
+        {
+          "message": {
+            "results": []
+          }
+        }
+      ],
+      "expected": {}
+    },
+    "query_message": {
+      "args": [
+        {
+          "message": {
+            "query_graph": {
+              "nodes": {
+                "sn": {
+                  "categories": ["biolink:ChemicalEntity"]
+                },
+                "on": {
+                  "ids": ["MONDO:123"],
+                  "categories": ["biolink:Disease"]
+                }
+              },
+              "edges": {
+                "t_edge": {
+                  "subject": "sn",
+                  "object": "on",
+                  "predicates": ["biolink:treats"]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expected": {}
+    },
+    "results_without_kgraph": {
+      "args": [
+        {
+          "message": {
+            "results": [
+              {
+                "node_bindings": {
+                  "sn": {
+                    "ids": ["CHEBI:123"]
+                  },
+                  "on": {
+                    "ids": ["MONDO:123"]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expected": _MissingKnowledgeGraphError
     }
   });
 }
@@ -1475,6 +1960,8 @@ function _test_get_primary_source() {
           "subject": "PUBCHEM.COMPOUND:91666633",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
+          "knowledge_level": "knowledge_assertion",
+          "agent_type": "manual_agent",
           "sources": [
             {
               "resource_id": "infores:gtopdb",
@@ -1504,12 +1991,6 @@ function _test_get_primary_source() {
               "original_attribute_name": "affinity_parameter"
             },
             {
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "knowledge_assertion",
-              "value_type_id": "EDAM:data_0006",
-              "original_attribute_name": "knowledge_level"
-            },
-            {
               "attribute_type_id": "aragorn:endogenous",
               "value": false,
               "value_type_id": "xsd:boolean",
@@ -1528,12 +2009,6 @@ function _test_get_primary_source() {
               "value": false,
               "value_type_id": "EDAM:data_0006",
               "original_attribute_name": "primaryTarget"
-            },
-            {
-              "attribute_type_id": "biolink:agent_type",
-              "value": "manual_agent",
-              "value_type_id": "EDAM:data_0006",
-              "original_attribute_name": "agent_type"
             },
             {
               "attribute_type_id": "biolink:Attribute",
@@ -1555,6 +2030,8 @@ function _test_get_primary_source() {
           "subject": "PUBCHEM.COMPOUND:91666633",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
+          "knowledge_level": "knowledge_assertion",
+          "agent_type": "manual_agent",
           "sources": [
             {
               "resource_id": "infores:automat-gtopdb",
@@ -1605,12 +2082,6 @@ function _test_get_primary_source() {
               "original_attribute_name": "affinity_parameter"
             },
             {
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "knowledge_assertion",
-              "value_type_id": "EDAM:data_0006",
-              "original_attribute_name": "knowledge_level"
-            },
-            {
               "attribute_type_id": "aragorn:endogenous",
               "value": false,
               "value_type_id": "xsd:boolean",
@@ -1629,12 +2100,6 @@ function _test_get_primary_source() {
               "value": false,
               "value_type_id": "EDAM:data_0006",
               "original_attribute_name": "primaryTarget"
-            },
-            {
-              "attribute_type_id": "biolink:agent_type",
-              "value": "manual_agent",
-              "value_type_id": "EDAM:data_0006",
-              "original_attribute_name": "agent_type"
             },
             {
               "attribute_type_id": "biolink:Attribute",
@@ -1730,6 +2195,8 @@ function _test_get_subject() {
           "subject": "PUBCHEM.COMPOUND:91666633",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
+          "knowledge_level": "knowledge_assertion",
+          "agent_type": "manual_agent",
           "sources": [
             {
               "resource_id": "infores:automat-gtopdb",
@@ -1780,12 +2247,6 @@ function _test_get_subject() {
               "original_attribute_name": "affinity_parameter"
             },
             {
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "knowledge_assertion",
-              "value_type_id": "EDAM:data_0006",
-              "original_attribute_name": "knowledge_level"
-            },
-            {
               "attribute_type_id": "aragorn:endogenous",
               "value": false,
               "value_type_id": "xsd:boolean",
@@ -1804,12 +2265,6 @@ function _test_get_subject() {
               "value": false,
               "value_type_id": "EDAM:data_0006",
               "original_attribute_name": "primaryTarget"
-            },
-            {
-              "attribute_type_id": "biolink:agent_type",
-              "value": "manual_agent",
-              "value_type_id": "EDAM:data_0006",
-              "original_attribute_name": "agent_type"
             },
             {
               "attribute_type_id": "biolink:Attribute",
@@ -1833,6 +2288,8 @@ function _test_get_object() {
           "subject": "PUBCHEM.COMPOUND:91666633",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
+          "knowledge_level": "knowledge_assertion",
+          "agent_type": "manual_agent",
           "sources": [
             {
               "resource_id": "infores:automat-gtopdb",
@@ -1883,12 +2340,6 @@ function _test_get_object() {
               "original_attribute_name": "affinity_parameter"
             },
             {
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "knowledge_assertion",
-              "value_type_id": "EDAM:data_0006",
-              "original_attribute_name": "knowledge_level"
-            },
-            {
               "attribute_type_id": "aragorn:endogenous",
               "value": false,
               "value_type_id": "xsd:boolean",
@@ -1907,12 +2358,6 @@ function _test_get_object() {
               "value": false,
               "value_type_id": "EDAM:data_0006",
               "original_attribute_name": "primaryTarget"
-            },
-            {
-              "attribute_type_id": "biolink:agent_type",
-              "value": "manual_agent",
-              "value_type_id": "EDAM:data_0006",
-              "original_attribute_name": "agent_type"
             },
             {
               "attribute_type_id": "biolink:Attribute",
@@ -1952,18 +2397,10 @@ function _test_get_support_graphs() {
               "value": [
                 "medik:auxiliary_graph#0"
               ]
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "prediction"
             }
           ],
+          "agent_type": "computational_model",
+          "knowledge_level": "prediction",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "qualifiers": [
@@ -2005,18 +2442,10 @@ function _test_get_support_graphs() {
             {
               "attribute_type_id": "biolink:support_graphs",
               "value": []
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "prediction"
             }
           ],
+          "agent_type": "computational_model",
+          "knowledge_level": "prediction",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "qualifiers": [
@@ -2052,18 +2481,9 @@ function _test_get_support_graphs() {
     "missing_support_graphs": {
       "args": [
         {
-          "attributes": [
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "prediction"
-            }
-          ],
+          "attributes": [],
+          "agent_type": "computational_model",
+          "knowledge_level": "prediction",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "qualifiers": [
@@ -2110,18 +2530,10 @@ function _test_get_qualifiers() {
               "value": [
                 "medik:auxiliary_graph#0"
               ]
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "prediction"
             }
           ],
+          "agent_type": "computational_model",
+          "knowledge_level": "prediction",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "qualifiers": [
@@ -2180,18 +2592,10 @@ function _test_get_qualifiers() {
               "value": [
                 "medik:auxiliary_graph#0"
               ]
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "prediction"
             }
           ],
+          "agent_type": "computational_model",
+          "knowledge_level": "prediction",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "qualifiers": [],
@@ -2216,18 +2620,10 @@ function _test_get_qualifiers() {
               "value": [
                 "medik:auxiliary_graph#0"
               ]
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "prediction"
             }
           ],
+          "agent_type": "computational_model",
+          "knowledge_level": "prediction",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "sources": [
@@ -2292,18 +2688,10 @@ function _test_get_knowledge_level() {
               "value": [
                 "medik:auxiliary_graph#0"
               ]
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "prediction"
             }
           ],
+          "agent_type": "computational_model",
+          "knowledge_level": "prediction",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "qualifiers": [
@@ -2345,13 +2733,9 @@ function _test_get_knowledge_level() {
               "value": [
                 "medik:auxiliary_graph#0"
               ]
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
             }
           ],
+          "agent_type": "computational_model",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "qualifiers": [
@@ -2383,6 +2767,64 @@ function _test_get_knowledge_level() {
         }
       ],
       "expected": null
+    },
+    "trapi_1_6_knowledge_level_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:agent_type",
+              "value": "computational_model"
+            },
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:knowledge_level",
+              "value": "prediction"
+            }
+          ],
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "prediction"
+    },
+    "property_takes_precedence_over_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:knowledge_level",
+              "value": "prediction"
+            }
+          ],
+          "knowledge_level": "knowledge_assertion",
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "knowledge_assertion"
+    },
+    "null_property_falls_back_to_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:knowledge_level",
+              "value": "prediction"
+            }
+          ],
+          "knowledge_level": null,
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "prediction"
     }
   });
 }
@@ -2398,18 +2840,10 @@ function _test_get_agent_type() {
               "value": [
                 "medik:auxiliary_graph#0"
               ]
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:agent_type",
-              "value": "computational_model"
-            },
-            {
-              "attribute_source": "infores:unsecret-agent",
-              "attribute_type_id": "biolink:knowledge_level",
-              "value": "prediction"
             }
           ],
+          "agent_type": "computational_model",
+          "knowledge_level": "prediction",
           "object": "NCBIGene:6323",
           "predicate": "biolink:affects",
           "qualifiers": [
@@ -2484,6 +2918,64 @@ function _test_get_agent_type() {
         }
       ],
       "expected": null
+    },
+    "trapi_1_6_agent_type_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:knowledge_level",
+              "value": "prediction"
+            },
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:agent_type",
+              "value": "computational_model"
+            }
+          ],
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "computational_model"
+    },
+    "property_takes_precedence_over_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:agent_type",
+              "value": "computational_model"
+            }
+          ],
+          "agent_type": "manual_agent",
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "manual_agent"
+    },
+    "null_property_falls_back_to_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:agent_type",
+              "value": "computational_model"
+            }
+          ],
+          "agent_type": null,
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "computational_model"
     }
   });
 }
@@ -2564,25 +3056,15 @@ function _test_message_to_query_type() {
                   "predicates": [
                     "biolink:affects"
                   ],
-                  "attribute_constraints": [],
-                  "qualifier_constraints": [
-                    {
-                      "qualifier_set": [
-                        {
-                          "qualifier_type_id": "biolink:qualified_predicate",
-                          "qualifier_value": "biolink:causes"
-                        },
-                        {
-                          "qualifier_type_id": "biolink:object_aspect_qualifier",
-                          "qualifier_value": "activity_or_abundance"
-                        },
-                        {
-                          "qualifier_type_id": "biolink:object_direction_qualifier",
-                          "qualifier_value": "decreased"
-                        }
-                      ]
-                    }
-                  ]
+                  "constraints": {
+                    "qualifiers": [
+                      {
+                        "biolink:qualified_predicate": "biolink:causes",
+                        "biolink:object_aspect_qualifier": "activity_or_abundance",
+                        "biolink:object_direction_qualifier": "decreased"
+                      }
+                    ]
+                  }
                 }
               }
             }
@@ -2666,25 +3148,15 @@ function _test_message_to_query_type() {
                   ],
                   "subject": "sn",
                   "object": "on",
-                  "attribute_constraints": [],
-                  "qualifier_constraints": [
-                    {
-                      "qualifier_set": [
-                        {
-                          "qualifier_type_id": "biolink:qualified_predicate",
-                          "qualifier_value": "biolink:causes"
-                        },
-                        {
-                          "qualifier_type_id": "biolink:object_aspect_qualifier",
-                          "qualifier_value": "activity_or_abundance"
-                        },
-                        {
-                          "qualifier_type_id": "biolink:object_direction_qualifier",
-                          "qualifier_value": "increased"
-                        }
-                      ]
-                    }
-                  ],
+                  "constraints": {
+                    "qualifiers": [
+                      {
+                        "biolink:qualified_predicate": "biolink:causes",
+                        "biolink:object_aspect_qualifier": "activity_or_abundance",
+                        "biolink:object_direction_qualifier": "increased"
+                      }
+                    ]
+                  },
                   "exclude": null,
                   "option_group_id": null
                 }
@@ -2854,25 +3326,15 @@ function _test_message_to_endpoints() {
                   "predicates": [
                     "biolink:affects"
                   ],
-                  "attribute_constraints": [],
-                  "qualifier_constraints": [
-                    {
-                      "qualifier_set": [
-                        {
-                          "qualifier_type_id": "biolink:qualified_predicate",
-                          "qualifier_value": "biolink:causes"
-                        },
-                        {
-                          "qualifier_type_id": "biolink:object_aspect_qualifier",
-                          "qualifier_value": "activity_or_abundance"
-                        },
-                        {
-                          "qualifier_type_id": "biolink:object_direction_qualifier",
-                          "qualifier_value": "decreased"
-                        }
-                      ]
-                    }
-                  ]
+                  "constraints": {
+                    "qualifiers": [
+                      {
+                        "biolink:qualified_predicate": "biolink:causes",
+                        "biolink:object_aspect_qualifier": "activity_or_abundance",
+                        "biolink:object_direction_qualifier": "decreased"
+                      }
+                    ]
+                  }
                 }
               }
             }
@@ -2958,25 +3420,15 @@ function _test_message_to_endpoints() {
                   ],
                   "subject": "sn",
                   "object": "on",
-                  "attribute_constraints": [],
-                  "qualifier_constraints": [
-                    {
-                      "qualifier_set": [
-                        {
-                          "qualifier_type_id": "biolink:qualified_predicate",
-                          "qualifier_value": "biolink:causes"
-                        },
-                        {
-                          "qualifier_type_id": "biolink:object_aspect_qualifier",
-                          "qualifier_value": "activity_or_abundance"
-                        },
-                        {
-                          "qualifier_type_id": "biolink:object_direction_qualifier",
-                          "qualifier_value": "increased"
-                        }
-                      ]
-                    }
-                  ],
+                  "constraints": {
+                    "qualifiers": [
+                      {
+                        "biolink:qualified_predicate": "biolink:causes",
+                        "biolink:object_aspect_qualifier": "activity_or_abundance",
+                        "biolink:object_direction_qualifier": "increased"
+                      }
+                    ]
+                  },
                   "exclude": null,
                   "option_group_id": null
                 }
@@ -3817,7 +4269,7 @@ function _test_QEdge() {
           "object": _expected_qnode_on_gene(),
           "predicates": ["biolink:affects"],
           "query_mode": "inferred",
-          "qualifier_constraints": [_expected_qualifier_set_increased()]
+          "qualifier_constraints": [_qualifier_set_increased()]
         }
       },
       "steps": [
@@ -3828,19 +4280,22 @@ function _test_QEdge() {
             "subject": "sn",
             "object": "on",
             "predicates": ["biolink:affects"],
-            "qualifier_constraints": [_expected_qualifier_set_increased()],
+            "constraints": {
+              "qualifiers": [
+                {
+                  "biolink:qualified_predicate": "biolink:causes",
+                  "biolink:object_aspect_qualifier": "activity_or_abundance",
+                  "biolink:object_direction_qualifier": "increased"
+                }
+              ]
+            },
             "knowledge_type": "inferred"
           }
         },
         {
           "method": "get_constraints",
           "args": [],
-          "expected": [_expected_qualifier_set_increased()]
-        },
-        {
-          "method": "get_qualifiers",
-          "args": [],
-          "expected": [_expected_qualifier_set_increased()]
+          "expected": [_qualifier_set_increased()]
         }
       ]
     },
@@ -3857,7 +4312,7 @@ function _test_QEdge() {
         {
           "method": "set_constraints",
           "args": [[_qualifier_set_increased()]],
-          "expected": [_expected_qualifier_set_increased()]
+          "expected": [_qualifier_set_increased()]
         },
         {
           "method": "to_trapi",
@@ -3866,7 +4321,15 @@ function _test_QEdge() {
             "subject": "sn",
             "object": "on",
             "predicates": ["biolink:affects"],
-            "qualifier_constraints": [_expected_qualifier_set_increased()],
+            "constraints": {
+              "qualifiers": [
+                {
+                  "biolink:qualified_predicate": "biolink:causes",
+                  "biolink:object_aspect_qualifier": "activity_or_abundance",
+                  "biolink:object_direction_qualifier": "increased"
+                }
+              ]
+            },
             "knowledge_type": "inferred"
           }
         }
@@ -3915,12 +4378,118 @@ function _test_QEdge() {
             {
               "subject": "sn",
               "object": "on",
+              "predicates": ["biolink:affects"],
+              "constraints": {
+                "qualifiers": [
+                  {
+                    "biolink:qualified_predicate": "biolink:causes",
+                    "biolink:object_aspect_qualifier": "activity_or_abundance",
+                    "biolink:object_direction_qualifier": "increased"
+                  }
+                ]
+              },
+              "knowledge_type": "inferred"
+            },
+            { "sn": _qnode_sn_chemical(), "on": _qnode_on_gene() }
+          ],
+          "expected": {
+            "subject": _expected_qnode_sn_chemical(),
+            "object": _expected_qnode_on_gene(),
+            "predicates": ["biolink:affects"],
+            "query_mode": "inferred",
+            "qualifier_constraints": [_qualifier_set_increased()]
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            {
+              "subject": "sn",
+              "object": "on",
               "predicates": ["biolink:treats"],
-              "qualifier_constraints": [{ "attribute_constraint": {} }]
+              "constraints": {
+                "knowledge_level": { "behavior": "ALLOW", "values": ["knowledge_assertion"] }
+              }
             },
             { "sn": _qnode_sn_chemical(), "on": _qnode_on_disease() }
           ],
-          "expected": TypeError
+          "expected": {
+            "subject": _expected_qnode_sn_chemical(),
+            "object": _expected_qnode_on_disease(),
+            "predicates": ["biolink:treats"],
+            "query_mode": "lookup"
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            {
+              "subject": "sn",
+              "object": "on",
+              "predicates": ["biolink:affects"],
+              "qualifier_constraints": [
+                {
+                  "qualifier_set": [
+                    { "qualifier_type_id": "biolink:qualified_predicate", "qualifier_value": "biolink:causes" },
+                    { "qualifier_type_id": "biolink:object_aspect_qualifier", "qualifier_value": "activity_or_abundance" },
+                    { "qualifier_type_id": "biolink:object_direction_qualifier", "qualifier_value": "increased" }
+                  ]
+                }
+              ],
+              "knowledge_type": "inferred"
+            },
+            { "sn": _qnode_sn_chemical(), "on": _qnode_on_gene() }
+          ],
+          "expected": {
+            "subject": _expected_qnode_sn_chemical(),
+            "object": _expected_qnode_on_gene(),
+            "predicates": ["biolink:affects"],
+            "query_mode": "inferred",
+            "qualifier_constraints": [
+              {
+                "biolink:qualified_predicate": "biolink:causes",
+                "biolink:object_aspect_qualifier": "activity_or_abundance",
+                "biolink:object_direction_qualifier": "increased"
+              }
+            ]
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            {
+              "subject": "sn",
+              "object": "on",
+              "predicates": ["biolink:treats"],
+              "attribute_constraints": [],
+              "exclude": null,
+              "knowledge_type": "inferred",
+              "option_group_id": null,
+              "qualifier_constraints": []
+            },
+            { "sn": _qnode_sn_chemical(), "on": _qnode_on_disease() }
+          ],
+          "expected": {
+            "subject": _expected_qnode_sn_chemical(),
+            "object": _expected_qnode_on_disease(),
+            "predicates": ["biolink:treats"],
+            "query_mode": "inferred"
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            {
+              "subject": "sn",
+              "object": "on",
+              "predicates": ["biolink:affects"],
+              "qualifier_constraints": [
+                { "attribute_set": [] }
+              ]
+            },
+            { "sn": _qnode_sn_chemical(), "on": _qnode_on_gene() }
+          ],
+          "expected": ReferenceError
         },
         {
           "method": "from_trapi",
@@ -3965,113 +4534,8 @@ function _test_QEdge() {
             "object": _expected_qnode_on_gene(),
             "predicates": ["biolink:affects"],
             "query_mode": "inferred",
-            "qualifier_constraints": [_expected_qualifier_set_increased()]
+            "qualifier_constraints": [_qualifier_set_increased()]
           }
-        }
-      ]
-    }
-  });
-}
-
-function _test_QEdgeQualifierSet() {
-  return test.make_class_test({
-    "empty": {
-      "class_constructor": {
-        "args": [],
-        "expected": { "qualifier_set": [] }
-      },
-      "steps": [
-        {
-          "method": "add",
-          "args": [_qualifier_direction_increased()],
-          "expected": undefined
-        },
-        {
-          "get": "qualifier_set",
-          "expected": [_expected_qualifier_direction_increased()]
-        },
-        {
-          "method": "add",
-          "args": [_qualifier_aspect_activity()],
-          "expected": undefined
-        },
-        {
-          "get": "qualifier_set",
-          "expected": [
-            _expected_qualifier_direction_increased(),
-            _expected_qualifier_aspect_activity()
-          ]
-        }
-      ]
-    },
-    "prefilled": {
-      "class_constructor": {
-        "args": [[_qualifier_predicate_causes(), _qualifier_aspect_activity()]],
-        "expected": {
-          "qualifier_set": [
-            _expected_qualifier_predicate_causes(),
-            _expected_qualifier_aspect_activity()
-          ]
-        }
-      }
-    },
-    "from_trapi": {
-      "steps": [
-        {
-          "method": "from_trapi",
-          "args": [
-            [
-              _expected_qualifier_predicate_causes(),
-              _expected_qualifier_aspect_activity(),
-              _expected_qualifier_direction_increased()
-            ]
-          ],
-          "expected": _expected_qualifier_set_increased()
-        },
-        {
-          "method": "from_trapi",
-          "args": [[]],
-          "expected": { "qualifier_set": [] }
-        }
-      ]
-    }
-  });
-}
-
-function _test_QEdgeQualifier() {
-  return test.make_class_test({
-    "construct": {
-      "class_constructor": {
-        "args": ["biolink:qualified_predicate", "biolink:causes"],
-        "expected": _expected_qualifier_predicate_causes()
-      },
-      "steps": [
-        {
-          "get": "qualifier_type_id",
-          "expected": "biolink:qualified_predicate"
-        },
-        {
-          "get": "qualifier_value",
-          "expected": "biolink:causes"
-        }
-      ]
-    },
-    "from_trapi": {
-      "steps": [
-        {
-          "method": "from_trapi",
-          "args": [_expected_qualifier_direction_increased()],
-          "expected": _expected_qualifier_direction_increased()
-        },
-        {
-          "method": "from_trapi",
-          "args": [{ "qualifier_type_id": "biolink:object_direction_qualifier" }],
-          "expected": ReferenceError
-        },
-        {
-          "method": "from_trapi",
-          "args": [{ "qualifier_value": "increased" }],
-          "expected": ReferenceError
         }
       ]
     }
@@ -4097,7 +4561,7 @@ function _test_QPath() {
           "expected": {
             "subject": "sn",
             "object": "on",
-            "constraints": [{ "intermediate_categories": ["biolink:Gene"] }]
+            "constraints": [{ "required_intermediate_categories": ["biolink:Gene"] }]
           }
         }
       ]
@@ -4142,6 +4606,62 @@ function _test_QPath() {
             "subject": "sn",
             "object": "on",
             "constraint": null
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            "p0",
+            {
+              "subject": "sn",
+              "object": "on",
+              "constraints": [{ "required_intermediate_categories": ["biolink:Gene"] }]
+            }
+          ],
+          "expected": {
+            "binding": "p0",
+            "subject": "sn",
+            "object": "on",
+            "constraint": "biolink:Gene"
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            "p0",
+            {
+              "subject": "sn",
+              "object": "on",
+              "constraints": [{ "intermediate_categories": ["biolink:Gene"] }]
+            }
+          ],
+          "expected": {
+            "binding": "p0",
+            "subject": "sn",
+            "object": "on",
+            "constraint": "biolink:Gene"
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            "p0",
+            {
+              "subject": "sn",
+              "object": "on",
+              "constraints": [
+                {
+                  "intermediate_categories": ["biolink:Gene"],
+                  "required_intermediate_categories": ["biolink:Disease"]
+                }
+              ]
+            }
+          ],
+          "expected": {
+            "binding": "p0",
+            "subject": "sn",
+            "object": "on",
+            "constraint": "biolink:Disease"
           }
         },
         {
@@ -4366,7 +4886,7 @@ function _test_QGraph() {
               "p0": {
                 "subject": "sn",
                 "object": "on",
-                "constraints": [{ "intermediate_categories": ["biolink:Gene"] }]
+                "constraints": [{ "required_intermediate_categories": ["biolink:Gene"] }]
               }
             }
           }
@@ -4529,7 +5049,7 @@ function _test_QGraph() {
                 "object": { "categories": ["biolink:Gene"], "binding": "on" },
                 "predicates": ["biolink:affects"],
                 "query_mode": "inferred",
-                "qualifier_constraints": [_expected_qualifier_set_increased()]
+                "qualifier_constraints": [_qualifier_set_increased()]
               }
             },
             "_query_type": "standard"
@@ -4601,6 +5121,22 @@ function _test_MissingQueryGraphError() {
   });
 }
 
+function _test_MissingKnowledgeGraphError() {
+  return test.make_class_test({
+    "message_states_the_problem": {
+      "class_constructor": {
+        "args": []
+      },
+      "steps": [
+        {
+          "get": "message",
+          "expected": "Message has results but no knowledge graph"
+        }
+      ]
+    }
+  });
+}
+
 function _qnode_sn_chemical() {
   return new _QNode("sn", "ChemicalEntity");
 }
@@ -4657,44 +5193,10 @@ function _qnode_on_gene_without_id() {
   return new _QNode("on", "Gene");
 }
 
-function _qualifier_predicate_causes() {
-  return new _QEdgeQualifier("biolink:qualified_predicate", "biolink:causes");
-}
-
-function _expected_qualifier_predicate_causes() {
-  return { "qualifier_type_id": "biolink:qualified_predicate", "qualifier_value": "biolink:causes" };
-}
-
-function _qualifier_aspect_activity() {
-  return new _QEdgeQualifier("biolink:object_aspect_qualifier", "activity_or_abundance");
-}
-
-function _expected_qualifier_aspect_activity() {
-  return { "qualifier_type_id": "biolink:object_aspect_qualifier", "qualifier_value": "activity_or_abundance" };
-}
-
-function _qualifier_direction_increased() {
-  return new _QEdgeQualifier("biolink:object_direction_qualifier", "increased");
-}
-
-function _expected_qualifier_direction_increased() {
-  return { "qualifier_type_id": "biolink:object_direction_qualifier", "qualifier_value": "increased" };
-}
-
 function _qualifier_set_increased() {
-  return new _QEdgeQualifierSet([
-    _qualifier_predicate_causes(),
-    _qualifier_aspect_activity(),
-    _qualifier_direction_increased()
-  ]);
-}
-
-function _expected_qualifier_set_increased() {
   return {
-    "qualifier_set": [
-      _expected_qualifier_predicate_causes(),
-      _expected_qualifier_aspect_activity(),
-      _expected_qualifier_direction_increased()
-    ]
+    "biolink:qualified_predicate": "biolink:causes",
+    "biolink:object_aspect_qualifier": "activity_or_abundance",
+    "biolink:object_direction_qualifier": "increased"
   };
 }
