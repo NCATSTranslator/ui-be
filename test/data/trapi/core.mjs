@@ -911,7 +911,7 @@ function _test_get_edge_binding_ids() {
       ],
       "expected": ReferenceError
     },
-    "trapi_1_6_binding_is_rejected": {
+    "trapi_1_6_edge_bindings": {
       "args": [
         {
           "resource_id": "infores:unsecret-agent",
@@ -919,6 +919,62 @@ function _test_get_edge_binding_ids() {
             "t_edge": [
               {
                 "id": "medik:creative_edge#56",
+                "attributes": []
+              },
+              {
+                "id": "medik:creative_edge#7",
+                "attributes": []
+              }
+            ]
+          }
+        }
+      ],
+      "expected": ["medik:creative_edge#56", "medik:creative_edge#7"]
+    },
+    "trapi_1_6_edge_bindings_for_multiple_qedges": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "e0": [
+              {
+                "id": "medik:edge#1",
+                "attributes": []
+              }
+            ],
+            "e1": [
+              {
+                "id": "medik:edge#2",
+                "attributes": []
+              },
+              {
+                "id": "medik:edge#3",
+                "attributes": []
+              }
+            ]
+          }
+        }
+      ],
+      "expected": ["medik:edge#1", "medik:edge#2", "medik:edge#3"]
+    },
+    "trapi_1_6_empty_binding_list": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "t_edge": []
+          }
+        }
+      ],
+      "expected": []
+    },
+    "trapi_1_6_binding_without_id": {
+      "args": [
+        {
+          "resource_id": "infores:unsecret-agent",
+          "edge_bindings": {
+            "t_edge": [
+              {
                 "attributes": []
               }
             ]
@@ -1036,16 +1092,86 @@ function _test_get_node_binding_ids() {
       ],
       "expected": []
     },
-    "trapi_1_6_binding_is_not_read": {
+    "trapi_1_6_node_bindings": {
       "args": [
         {
           "node_bindings": {
+            "on": [
+              {
+                "id": "NCBIGene:6323",
+                "attributes": []
+              }
+            ],
             "sn": [
               {
                 "id": "CHEBI:15420",
                 "attributes": []
               }
             ]
+          }
+        },
+        "sn"
+      ],
+      "expected": ["CHEBI:15420"]
+    },
+    "trapi_1_6_multiple_nodes_bound_to_key": {
+      "args": [
+        {
+          "node_bindings": {
+            "on": [
+              {
+                "id": "NCBIGene:6323",
+                "attributes": []
+              },
+              {
+                "id": "NCBIGene:1017",
+                "query_id": "NCBIGene:6323",
+                "attributes": []
+              }
+            ],
+            "sn": [
+              {
+                "id": "CHEBI:15420",
+                "attributes": []
+              }
+            ]
+          }
+        },
+        "on"
+      ],
+      "expected": ["NCBIGene:6323", "NCBIGene:1017"]
+    },
+    "trapi_1_6_empty_binding_list": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": []
+          }
+        },
+        "sn"
+      ],
+      "expected": []
+    },
+    "trapi_1_6_binding_without_id": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": [
+              {
+                "attributes": []
+              }
+            ]
+          }
+        },
+        "sn"
+      ],
+      "expected": ReferenceError
+    },
+    "null_binding": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": null
           }
         },
         "sn"
@@ -1147,8 +1273,12 @@ function _test_get_path_binding_ids() {
       args: [{path_bindings: {p0: {}}}],
       expected: ReferenceError
     },
-    trapi_1_6_binding_is_rejected: {
-      args: [{path_bindings: {p0: [{id: 'aux_graph_1'}]}}],
+    trapi_1_6_path_bindings: {
+      args: [{path_bindings: {p0: [{id: 'aux_graph_1'}, {id: 'aux_graph_2'}]}}],
+      expected: ['aux_graph_1', 'aux_graph_2']
+    },
+    trapi_1_6_binding_without_id: {
+      args: [{path_bindings: {p0: [{}]}}],
       expected: ReferenceError
     },
     empty_path_bindings: {
@@ -1186,6 +1316,22 @@ function _test_get_path_binding_edges() {
           path_bindings: {
             p0: {ids: ['aux_graph_2', 'aux_graph_1']}
           }
+        },
+        {
+          aux_graph_1: {edges: ['edge_1', 'edge_2'], attributes: []},
+          aux_graph_2: {edges: ['edge_3'], attributes: []}
+        }
+      ],
+      expected: ['edge_3']
+    },
+    trapi_1_6_path_bound_to_auxiliary_graph: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          path_bindings: {
+            p0: [{id: 'aux_graph_2'}]
+          },
+          score: 0.9
         },
         {
           aux_graph_1: {edges: ['edge_1', 'edge_2'], attributes: []},
@@ -1320,6 +1466,30 @@ function _test_is_pathfinder_analysis() {
         }
       ],
       expected: true
+    },
+    trapi_1_6_path_bindings_only: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          path_bindings: {
+            p0: [{id: 'aux_graph_1'}]
+          },
+          score: 0.9
+        }
+      ],
+      expected: true
+    },
+    trapi_1_6_edge_bindings_only: {
+      args: [
+        {
+          resource_id: 'infores:unsecret-agent',
+          edge_bindings: {
+            e0: [{id: 'edge_1', attributes: []}]
+          },
+          score: 0.9
+        }
+      ],
+      expected: false
     },
     no_bindings: {
       args: [{resource_id: 'infores:unsecret-agent'}],
@@ -2598,10 +2768,15 @@ function _test_get_knowledge_level() {
       ],
       "expected": null
     },
-    "trapi_1_6_attribute_is_not_read": {
+    "trapi_1_6_knowledge_level_attribute": {
       "args": [
         {
           "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:agent_type",
+              "value": "computational_model"
+            },
             {
               "attribute_source": "infores:unsecret-agent",
               "attribute_type_id": "biolink:knowledge_level",
@@ -2613,7 +2788,43 @@ function _test_get_knowledge_level() {
           "subject": "CHEBI:6121"
         }
       ],
-      "expected": null
+      "expected": "prediction"
+    },
+    "property_takes_precedence_over_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:knowledge_level",
+              "value": "prediction"
+            }
+          ],
+          "knowledge_level": "knowledge_assertion",
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "knowledge_assertion"
+    },
+    "null_property_falls_back_to_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:knowledge_level",
+              "value": "prediction"
+            }
+          ],
+          "knowledge_level": null,
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "prediction"
     }
   });
 }
@@ -2708,10 +2919,15 @@ function _test_get_agent_type() {
       ],
       "expected": null
     },
-    "trapi_1_6_attribute_is_not_read": {
+    "trapi_1_6_agent_type_attribute": {
       "args": [
         {
           "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:knowledge_level",
+              "value": "prediction"
+            },
             {
               "attribute_source": "infores:unsecret-agent",
               "attribute_type_id": "biolink:agent_type",
@@ -2723,7 +2939,43 @@ function _test_get_agent_type() {
           "subject": "CHEBI:6121"
         }
       ],
-      "expected": null
+      "expected": "computational_model"
+    },
+    "property_takes_precedence_over_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:agent_type",
+              "value": "computational_model"
+            }
+          ],
+          "agent_type": "manual_agent",
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "manual_agent"
+    },
+    "null_property_falls_back_to_attribute": {
+      "args": [
+        {
+          "attributes": [
+            {
+              "attribute_source": "infores:unsecret-agent",
+              "attribute_type_id": "biolink:agent_type",
+              "value": "computational_model"
+            }
+          ],
+          "agent_type": null,
+          "object": "NCBIGene:6323",
+          "predicate": "biolink:affects",
+          "subject": "CHEBI:6121"
+        }
+      ],
+      "expected": "computational_model"
     }
   });
 }
@@ -4178,10 +4430,13 @@ function _test_QEdge() {
               "qualifier_constraints": [
                 {
                   "qualifier_set": [
+                    { "qualifier_type_id": "biolink:qualified_predicate", "qualifier_value": "biolink:causes" },
+                    { "qualifier_type_id": "biolink:object_aspect_qualifier", "qualifier_value": "activity_or_abundance" },
                     { "qualifier_type_id": "biolink:object_direction_qualifier", "qualifier_value": "increased" }
                   ]
                 }
-              ]
+              ],
+              "knowledge_type": "inferred"
             },
             { "sn": _qnode_sn_chemical(), "on": _qnode_on_gene() }
           ],
@@ -4189,8 +4444,52 @@ function _test_QEdge() {
             "subject": _expected_qnode_sn_chemical(),
             "object": _expected_qnode_on_gene(),
             "predicates": ["biolink:affects"],
-            "query_mode": "lookup"
+            "query_mode": "inferred",
+            "qualifier_constraints": [
+              {
+                "biolink:qualified_predicate": "biolink:causes",
+                "biolink:object_aspect_qualifier": "activity_or_abundance",
+                "biolink:object_direction_qualifier": "increased"
+              }
+            ]
           }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            {
+              "subject": "sn",
+              "object": "on",
+              "predicates": ["biolink:treats"],
+              "attribute_constraints": [],
+              "exclude": null,
+              "knowledge_type": "inferred",
+              "option_group_id": null,
+              "qualifier_constraints": []
+            },
+            { "sn": _qnode_sn_chemical(), "on": _qnode_on_disease() }
+          ],
+          "expected": {
+            "subject": _expected_qnode_sn_chemical(),
+            "object": _expected_qnode_on_disease(),
+            "predicates": ["biolink:treats"],
+            "query_mode": "inferred"
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            {
+              "subject": "sn",
+              "object": "on",
+              "predicates": ["biolink:affects"],
+              "qualifier_constraints": [
+                { "attribute_set": [] }
+              ]
+            },
+            { "sn": _qnode_sn_chemical(), "on": _qnode_on_gene() }
+          ],
+          "expected": ReferenceError
         },
         {
           "method": "from_trapi",
@@ -4340,7 +4639,29 @@ function _test_QPath() {
             "binding": "p0",
             "subject": "sn",
             "object": "on",
-            "constraint": null
+            "constraint": "biolink:Gene"
+          }
+        },
+        {
+          "method": "from_trapi",
+          "args": [
+            "p0",
+            {
+              "subject": "sn",
+              "object": "on",
+              "constraints": [
+                {
+                  "intermediate_categories": ["biolink:Gene"],
+                  "required_intermediate_categories": ["biolink:Disease"]
+                }
+              ]
+            }
+          ],
+          "expected": {
+            "binding": "p0",
+            "subject": "sn",
+            "object": "on",
+            "constraint": "biolink:Disease"
           }
         },
         {

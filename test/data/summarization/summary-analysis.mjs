@@ -61,6 +61,39 @@ function _test_analysis_to_summary_analysis() {
       },
       "config_loader": () => bl.load_biolink(biolink_config()),
     },
+    "trapi-1.6-edge-bindings": {
+      "args": [
+        {
+          "edge_bindings": {
+            "ab1": [{ "id": "eb1", "attributes": [] }]
+          }
+        },
+        simple_kgraph(),
+        {}
+      ],
+      "expected": {
+        "type": "edge",
+        "score": 0,
+        "root": {
+          "id": "root",
+          "_edge_ids": ["eb1"]
+        },
+        "node_ids": ["nb1", "nb2"],
+        "_graphs": {
+          "root": {
+            "id": "root",
+            "_edge_ids": ["eb1"]
+          }
+        },
+        "_edges": {
+          "eb1": {
+            "id": "eb1",
+            "_graph_ids": []
+          }
+        }
+      },
+      "config_loader": () => bl.load_biolink(biolink_config()),
+    },
     "with-support": {
       "args": [
         {

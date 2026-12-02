@@ -1011,6 +1011,42 @@ function _test_flatten_binding() {
       ],
       "expected": ["nb2", "nb2.1"]
     },
+    "trapi-1.6-single-binding": {
+      "args": [
+        {
+          "node_bindings": {
+            "sn": [{ "id": "nb1", "attributes": [] }],
+            "on": [{ "id": "nb2", "attributes": [] }]
+          }
+        },
+        "sn",
+        simple_kgraph()
+      ],
+      "expected": ["nb1"]
+    },
+    "trapi-1.6-multiple-bindings": {
+      "args": [
+        {
+          "node_bindings": {
+            "on": [
+              { "id": "nb2", "attributes": [] },
+              { "id": "nb2.1", "attributes": [] }
+            ]
+          }
+        },
+        "on",
+        dead_support_kgraph()
+      ],
+      "expected": ["nb2", "nb2.1"]
+    },
+    "trapi-1.6-empty-bindings": {
+      "args": [
+        { "node_bindings": { "sn": [] } },
+        "sn",
+        simple_kgraph()
+      ],
+      "expected": NodeBindingNotFoundError
+    },
     "missing-key": {
       "args": [
         { "node_bindings": { "on": { "ids": ["nb2"] } } },
@@ -1216,6 +1252,36 @@ function _test_get_knowledge_level() {
           "predicate": "biolink:treats",
           "object": "nb2",
           "knowledge_level": "prediction"
+        },
+        { "knowledge_level": "trusted" }
+      ],
+      "expected": "inferred"
+    },
+    "trapi-1.6-text-mining-agent-attribute": {
+      "args": [
+        {
+          "subject": "nb1",
+          "predicate": "biolink:treats",
+          "object": "nb2",
+          "attributes": [
+            { "attribute_type_id": "biolink:agent_type", "value": "text_mining_agent" },
+            { "attribute_type_id": "biolink:knowledge_level", "value": "knowledge_assertion" }
+          ]
+        },
+        { "knowledge_level": "trusted" }
+      ],
+      "expected": "ml"
+    },
+    "trapi-1.6-knowledge-level-attribute": {
+      "args": [
+        {
+          "subject": "nb1",
+          "predicate": "biolink:treats",
+          "object": "nb2",
+          "attributes": [
+            { "attribute_type_id": "biolink:agent_type", "value": "manual_agent" },
+            { "attribute_type_id": "biolink:knowledge_level", "value": "prediction" }
+          ]
         },
         { "knowledge_level": "trusted" }
       ],
