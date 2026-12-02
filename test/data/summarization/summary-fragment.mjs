@@ -106,9 +106,9 @@ function _test_answers_to_summary_fragments() {
               "auxiliary_graphs": {},
               "results": [
                 {
-                  "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] },
+                  "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
                   "analyses": [
-                    { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } }
+                    { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
                   ],
                   "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
                   "normalized_score": 0.7
@@ -136,9 +136,9 @@ function _test_answers_to_summary_fragments() {
               "auxiliary_graphs": {},
               "results": [
                 {
-                  "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] },
+                  "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
                   "analyses": [
-                    { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } }
+                    { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
                   ],
                   "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
                   "normalized_score": 0.7
@@ -231,6 +231,77 @@ function _test_answer_to_fragments() {
       ],
       "expected": []
     },
+    "no-data-response": {
+      "args": [
+        {
+          "message": {
+            "query_graph": {
+              "nodes": {
+                "sn": { "categories": ["biolink:ChemicalEntity"] },
+                "on": { "categories": ["biolink:Disease"], "ids": ["MONDO:0008029"] }
+              },
+              "edges": {
+                "t_edge": {
+                  "subject": "sn",
+                  "object": "on",
+                  "predicates": ["biolink:treats"],
+                  "knowledge_type": "inferred"
+                }
+              }
+            },
+            "results": []
+          }
+        },
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        {}
+      ],
+      "expected": []
+    },
+    "results-without-kgraph": {
+      "args": [
+        {
+          "message": {
+            "query_graph": {
+              "nodes": {
+                "sn": { "categories": ["biolink:ChemicalEntity"] },
+                "on": { "categories": ["biolink:Disease"], "ids": ["MONDO:0008029"] }
+              },
+              "edges": {
+                "t_edge": {
+                  "subject": "sn",
+                  "object": "on",
+                  "predicates": ["biolink:treats"],
+                  "knowledge_type": "inferred"
+                }
+              }
+            },
+            "results": [
+              {
+                "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+                "analyses": [
+                  { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+                ],
+                "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+                "normalized_score": 0.7
+              }
+            ]
+          }
+        },
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        {}
+      ],
+      "expected": trapi._MissingKnowledgeGraphError
+    },
     "error-only-result-is-dropped": {
       "args": [
         {
@@ -253,9 +324,9 @@ function _test_answer_to_fragments() {
             "auxiliary_graphs": {},
             "results": [
               {
-                "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] },
+                "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
                 "analyses": [
-                  { "edge_bindings": { "ab1": [{ "id": "eb1" }] } }
+                  { "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
                 ],
                 "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
                 "normalized_score": 0.7
@@ -278,13 +349,14 @@ function _test_answer_to_fragments() {
 
 function _test_result_to_fragment() {
   const eid = id.gen_eid("eb1", sourced_kgraph(), false, true);
+  const pid = id.gen_pid(["nb1", eid, "nb2"]);
   return test.make_function_test({
     "single-analysis-with-score": {
       "args": [
         {
-          "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] },
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
           "analyses": [
-            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } }
+            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
           ],
           "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
           "normalized_score": 0.7
@@ -320,10 +392,10 @@ function _test_result_to_fragment() {
     "multiple-analyses-are-merged": {
       "args": [
         {
-          "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] },
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
           "analyses": [
-            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } },
-            { "resource_id": "infores:ara2", "edge_bindings": { "ab1": [{ "id": "eb1" }] } }
+            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+            { "resource_id": "infores:ara2", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
           ],
           "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
           "normalized_score": 0.7
@@ -361,12 +433,62 @@ function _test_result_to_fragment() {
         "errors": {}
       }
     },
+    "multiple-pathfinder-analyses-are-merged": {
+      "args": [
+        {
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+          "analyses": [
+            { "resource_id": "infores:ara1", "path_bindings": { "pb1": { "ids": ["ax1"] } }, "score": 0.9 },
+            { "resource_id": "infores:ara2", "path_bindings": { "pb1": { "ids": ["ax2"] } }, "score": 0.4 }
+          ],
+          "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+          "normalized_score": 0.7
+        },
+        sourced_kgraph(),
+        {
+          "ax1": { "edges": ["eb1"] },
+          "ax2": { "edges": ["eb2"] }
+        },
+        "sn",
+        "on",
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        {},
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:ara1", "infores:ara2"],
+        "paths": [
+          { "id": pid, "score": 0.9, "subgraph": ["nb1", eid, "nb2"], "aras": [] },
+          { "id": pid, "score": 0.4, "subgraph": ["nb1", eid, "nb2"], "aras": [] }
+        ],
+        "nodes": [
+          { "id": "nb1", "transforms": ["node 1", "infores:ara1"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:ara1"] },
+          { "id": "nb1", "transforms": ["node 1", "infores:ara2"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:ara2"] }
+        ],
+        "edges": {
+          "base": { [eid]: _merged_summary_edge(eid, ["eb1", "eb2"], true) },
+          "updates": [
+            { "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] },
+            { "id": eid, "transforms": ["biolink:treats", "infores:ara2", "infores:arax", "inferred"] }
+          ]
+        },
+        "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+        "errors": {}
+      }
+    },
     "error-analysis-gets-no-score": {
       "args": [
         {
-          "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] },
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
           "analyses": [
-            { "edge_bindings": { "ab1": [{ "id": "eb1" }] } }
+            { "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
           ],
           "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
           "normalized_score": 0.7
@@ -396,9 +518,9 @@ function _test_result_to_fragment() {
     "missing-start-binding": {
       "args": [
         {
-          "node_bindings": { "on": [{ "id": "nb2" }] },
+          "node_bindings": { "on": { "ids": ["nb2"] } },
           "analyses": [
-            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } }
+            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
           ],
           "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
           "normalized_score": 0.7
@@ -428,7 +550,7 @@ function _test_result_to_fragment() {
     "missing-analyses": {
       "args": [
         {
-          "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] }
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } }
         },
         sourced_kgraph(),
         {},
@@ -444,12 +566,12 @@ function _test_result_to_fragment() {
         new Map()
       ],
       "expected": {
-        "agents": ["unknown"],
+        "agents": [],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "unknown": ["Unknown error while building result summary fragment"] }
+        "errors": {}
       }
     }
   });
@@ -460,7 +582,7 @@ function _test_analysis_to_fragment() {
   return test.make_function_test({
     "single-edge": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } },
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         sourced_kgraph(),
         {},
         "nb1",
@@ -491,7 +613,7 @@ function _test_analysis_to_fragment() {
     },
     "missing-resource-id": {
       "args": [
-        { "edge_bindings": { "ab1": [{ "id": "eb1" }] } },
+        { "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         sourced_kgraph(),
         {},
         "nb1",
@@ -516,7 +638,7 @@ function _test_analysis_to_fragment() {
     },
     "edge-binding-not-found": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb-missing" }] } },
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb-missing"] } } },
         sourced_kgraph(),
         {},
         "nb1",
@@ -541,7 +663,7 @@ function _test_analysis_to_fragment() {
     },
     "summary-analysis-construction-failed": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } },
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         dangling_object_kgraph(),
         {},
         "nb1",
@@ -566,7 +688,7 @@ function _test_analysis_to_fragment() {
     },
     "missing-support-paths": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } },
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         dead_support_kgraph(),
         { "ax1": { "edges": ["eb2"] } },
         "nb1",
@@ -591,7 +713,7 @@ function _test_analysis_to_fragment() {
     },
     "unknown-error": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": [{ "id": "eb1" }] } },
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         simple_kgraph(),
         {},
         "nb1",
@@ -834,7 +956,7 @@ function _test_get_result_endpoints() {
   return test.make_function_test({
     "single-end": {
       "args": [
-        { "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] } },
+        { "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } } },
         "sn",
         "on",
         simple_kgraph()
@@ -843,7 +965,7 @@ function _test_get_result_endpoints() {
     },
     "multiple-ends": {
       "args": [
-        { "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }, { "id": "nb2.1" }] } },
+        { "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2", "nb2.1"] } } },
         "sn",
         "on",
         dead_support_kgraph()
@@ -852,7 +974,7 @@ function _test_get_result_endpoints() {
     },
     "missing-start-key": {
       "args": [
-        { "node_bindings": { "on": [{ "id": "nb2" }] } },
+        { "node_bindings": { "on": { "ids": ["nb2"] } } },
         "sn",
         "on",
         simple_kgraph()
@@ -861,7 +983,7 @@ function _test_get_result_endpoints() {
     },
     "missing-end-key": {
       "args": [
-        { "node_bindings": { "sn": [{ "id": "nb1" }] } },
+        { "node_bindings": { "sn": { "ids": ["nb1"] } } },
         "sn",
         "on",
         simple_kgraph()
@@ -875,7 +997,7 @@ function _test_flatten_binding() {
   return test.make_function_test({
     "single-binding": {
       "args": [
-        { "node_bindings": { "sn": [{ "id": "nb1" }], "on": [{ "id": "nb2" }] } },
+        { "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } } },
         "sn",
         simple_kgraph()
       ],
@@ -883,21 +1005,41 @@ function _test_flatten_binding() {
     },
     "multiple-bindings": {
       "args": [
-        { "node_bindings": { "on": [{ "id": "nb2" }, { "id": "nb2.1" }] } },
+        { "node_bindings": { "on": { "ids": ["nb2", "nb2.1"] } } },
         "on",
         dead_support_kgraph()
       ],
       "expected": ["nb2", "nb2.1"]
     },
-    "missing-key": {
+    "trapi-1.6-single-binding": {
       "args": [
-        { "node_bindings": { "on": [{ "id": "nb2" }] } },
+        {
+          "node_bindings": {
+            "sn": [{ "id": "nb1", "attributes": [] }],
+            "on": [{ "id": "nb2", "attributes": [] }]
+          }
+        },
         "sn",
         simple_kgraph()
       ],
-      "expected": NodeBindingNotFoundError
+      "expected": ["nb1"]
     },
-    "empty-bindings": {
+    "trapi-1.6-multiple-bindings": {
+      "args": [
+        {
+          "node_bindings": {
+            "on": [
+              { "id": "nb2", "attributes": [] },
+              { "id": "nb2.1", "attributes": [] }
+            ]
+          }
+        },
+        "on",
+        dead_support_kgraph()
+      ],
+      "expected": ["nb2", "nb2.1"]
+    },
+    "trapi-1.6-empty-bindings": {
       "args": [
         { "node_bindings": { "sn": [] } },
         "sn",
@@ -905,9 +1047,25 @@ function _test_flatten_binding() {
       ],
       "expected": NodeBindingNotFoundError
     },
-    "binding-not-an-array": {
+    "missing-key": {
       "args": [
-        { "node_bindings": { "sn": { "id": "nb1" } } },
+        { "node_bindings": { "on": { "ids": ["nb2"] } } },
+        "sn",
+        simple_kgraph()
+      ],
+      "expected": NodeBindingNotFoundError
+    },
+    "empty-bindings": {
+      "args": [
+        { "node_bindings": { "sn": { "ids": [] } } },
+        "sn",
+        simple_kgraph()
+      ],
+      "expected": NodeBindingNotFoundError
+    },
+    "binding-without-ids": {
+      "args": [
+        { "node_bindings": { "sn": {} } },
         "sn",
         simple_kgraph()
       ],
@@ -915,7 +1073,7 @@ function _test_flatten_binding() {
     },
     "binding-not-in-kgraph": {
       "args": [
-        { "node_bindings": { "sn": [{ "id": "nb-missing" }] } },
+        { "node_bindings": { "sn": { "ids": ["nb-missing"] } } },
         "sn",
         simple_kgraph()
       ],
@@ -983,9 +1141,7 @@ function _test_make_kedge_transform() {
           "sources": [
             { "resource_id": "infores:gtopdb", "resource_role": "primary_knowledge_source" }
           ],
-          "attributes": [
-            { "attribute_type_id": "biolink:knowledge_level", "value": "knowledge_assertion" }
-          ]
+          "knowledge_level": "knowledge_assertion"
         },
         _predicate_and_context_rules,
         { "agent": "ara1" }
@@ -1057,10 +1213,8 @@ function _test_get_knowledge_level() {
           "subject": "nb1",
           "predicate": "biolink:treats",
           "object": "nb2",
-          "attributes": [
-            { "attribute_type_id": "biolink:agent_type", "value": "text_mining_agent" },
-            { "attribute_type_id": "biolink:knowledge_level", "value": "knowledge_assertion" }
-          ]
+          "agent_type": "text_mining_agent",
+          "knowledge_level": "knowledge_assertion"
         },
         { "knowledge_level": "trusted" }
       ],
@@ -1072,10 +1226,8 @@ function _test_get_knowledge_level() {
           "subject": "nb1",
           "predicate": "biolink:treats",
           "object": "nb2",
-          "attributes": [
-            { "attribute_type_id": "biolink:agent_type", "value": "manual_agent" },
-            { "attribute_type_id": "biolink:knowledge_level", "value": "knowledge_assertion" }
-          ]
+          "agent_type": "manual_agent",
+          "knowledge_level": "knowledge_assertion"
         },
         { "knowledge_level": "unknown" }
       ],
@@ -1087,9 +1239,7 @@ function _test_get_knowledge_level() {
           "subject": "nb1",
           "predicate": "biolink:treats",
           "object": "nb2",
-          "attributes": [
-            { "attribute_type_id": "biolink:knowledge_level", "value": "not_provided" }
-          ]
+          "knowledge_level": "not_provided"
         },
         { "knowledge_level": "trusted" }
       ],
@@ -1101,7 +1251,35 @@ function _test_get_knowledge_level() {
           "subject": "nb1",
           "predicate": "biolink:treats",
           "object": "nb2",
+          "knowledge_level": "prediction"
+        },
+        { "knowledge_level": "trusted" }
+      ],
+      "expected": "inferred"
+    },
+    "trapi-1.6-text-mining-agent-attribute": {
+      "args": [
+        {
+          "subject": "nb1",
+          "predicate": "biolink:treats",
+          "object": "nb2",
           "attributes": [
+            { "attribute_type_id": "biolink:agent_type", "value": "text_mining_agent" },
+            { "attribute_type_id": "biolink:knowledge_level", "value": "knowledge_assertion" }
+          ]
+        },
+        { "knowledge_level": "trusted" }
+      ],
+      "expected": "ml"
+    },
+    "trapi-1.6-knowledge-level-attribute": {
+      "args": [
+        {
+          "subject": "nb1",
+          "predicate": "biolink:treats",
+          "object": "nb2",
+          "attributes": [
+            { "attribute_type_id": "biolink:agent_type", "value": "manual_agent" },
             { "attribute_type_id": "biolink:knowledge_level", "value": "prediction" }
           ]
         },
@@ -1109,13 +1287,12 @@ function _test_get_knowledge_level() {
       ],
       "expected": "inferred"
     },
-    "no-attributes-uses-provenance": {
+    "no-knowledge-level-uses-provenance": {
       "args": [
         {
           "subject": "nb1",
           "predicate": "biolink:treats",
-          "object": "nb2",
-          "attributes": []
+          "object": "nb2"
         },
         { "knowledge_level": "trusted" }
       ],
