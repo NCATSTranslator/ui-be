@@ -257,6 +257,10 @@ function _test_id_to_type_and_url() {
       "args": ["dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab"],
       "expected": ["dailymed", "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab"]
     },
+    "dailymed_doubled_prefix": {
+      "args": ["dailymed:dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab"],
+      "expected": ["dailymed", "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab"]
+    },
     "https_url_is_other": {
       "args": ["https://example.com/article"],
       "expected": ["other", "https://example.com/article"]
@@ -308,6 +312,10 @@ function _test_id_to_type_and_url() {
     },
     "dailymed_prefix_without_colon": {
       "args": ["dailymed"],
+      "expected": [null, null]
+    },
+    "dailymed_doubled_prefix_missing_setid": {
+      "args": ["dailymed:dailymed:"],
       "expected": [null, null]
     },
     // --- No matching tag and not a URL -> [null, null] ---
