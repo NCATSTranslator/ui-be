@@ -43,6 +43,7 @@ function _test_finalize_edges() {
             },
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "tags": {}
           }), {
             "supporting_text": { "PMID:1": { "text": "t", "subject": [1, 2], "object": [3, 4] } },
@@ -78,6 +79,7 @@ function _test_finalize_edges() {
             },
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": ["NCT01"],
+            "drug_labels": [],
             "source_time": null,
             "tags": {
               "e/ev/publications": { "id": "e/ev/publications", "description": { "name": "Publications", "description": "" } },
@@ -132,6 +134,7 @@ function _test_finalize_edges() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": "e1-inv", "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "tags": {}
           }), {
             "supporting_text": {},
@@ -159,6 +162,7 @@ function _test_finalize_edges() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": "e1-inv", "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "source_time": null,
             "tags": {
               "e/ev/other": { "id": "e/ev/other", "description": { "name": "Other", "description": "" } },
@@ -199,6 +203,7 @@ function _test_finalize_edges() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "tags": {}
           })
         },
@@ -232,6 +237,7 @@ function _test_finalize_edges() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "tags": {}
           }), {
             "supporting_text": {},

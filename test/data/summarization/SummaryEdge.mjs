@@ -25,6 +25,7 @@ function _test_SummaryEdge() {
     publications: {},
     metadata: null,
     trials: [],
+    drug_labels: [],
     source_time: null
   };
   const default_raw_obj = {
@@ -44,6 +45,7 @@ function _test_SummaryEdge() {
     predicate_url: null,
     provenance: [],
     trials: [],
+    drug_labels: [],
     publications: {}
   };
   return test.make_class_test({
@@ -257,6 +259,25 @@ function _test_SummaryEdge() {
             ...default_state,
             provenance: ["prov1", "prov2", "prov3"],
             trials: ["trial1", "trial2"]
+          }
+        }
+      ]
+    },
+    merge_concatenates_drug_labels: {
+      injected: {
+        id: EDGE_ID,
+        drug_labels: ["dailymed:label1"]
+      },
+      steps: [
+        {
+          method: "merge",
+          args: [{
+            ...default_other,
+            drug_labels: ["dailymed:label2"]
+          }],
+          expected: {
+            ...default_state,
+            drug_labels: ["dailymed:label1", "dailymed:label2"]
           }
         }
       ]
