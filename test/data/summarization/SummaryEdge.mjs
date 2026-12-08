@@ -266,18 +266,21 @@ function _test_SummaryEdge() {
     merge_concatenates_drug_labels: {
       injected: {
         id: EDGE_ID,
-        drug_labels: ["dailymed:label1"]
+        drug_labels: [{ id: "dailymed:label1", infores: "infores:multiomics-drugapprovals" }]
       },
       steps: [
         {
           method: "merge",
           args: [{
             ...default_other,
-            drug_labels: ["dailymed:label2"]
+            drug_labels: [{ id: "dailymed:label2", infores: "infores:multiomics-drugapprovals" }]
           }],
           expected: {
             ...default_state,
-            drug_labels: ["dailymed:label1", "dailymed:label2"]
+            drug_labels: [
+              { id: "dailymed:label1", infores: "infores:multiomics-drugapprovals" },
+              { id: "dailymed:label2", infores: "infores:multiomics-drugapprovals" }
+            ]
           }
         }
       ]

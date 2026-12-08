@@ -136,9 +136,10 @@ function _test_finalize_edges() {
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": [],
             "drug_labels": [
-              "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab",
-              "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345",
-              "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab"
+              { "id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:multiomics-drugapprovals" },
+              { "id": "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345", "infores": "infores:multiomics-drugapprovals" },
+              { "id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:multiomics-drugapprovals" },
+              { "id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:dailymed" }
             ],
             "tags": {}
           }), {
@@ -183,10 +184,12 @@ function _test_finalize_edges() {
         "trials": {},
         "drug_labels": {
           "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab": {
-            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab"
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab",
+            "infores": ["infores:multiomics-drugapprovals", "infores:dailymed"]
           },
           "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345": {
-            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0b3f2a61-7c1d-4e58-9a44-abcdef012345"
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0b3f2a61-7c1d-4e58-9a44-abcdef012345",
+            "infores": ["infores:multiomics-drugapprovals"]
           }
         },
         "provenance": {
