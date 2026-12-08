@@ -388,6 +388,10 @@
                 "$ref": "./summary.json#/SupportingText",
                 "nullable": true,
                 "description": "Supporting text data extracted from the publication"
+              },
+              "infores": {
+                "type": "string",
+                "description": "Infores ID of the source that reported the publication"
               }
             }
           }
