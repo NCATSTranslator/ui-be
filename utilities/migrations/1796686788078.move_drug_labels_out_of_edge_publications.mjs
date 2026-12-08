@@ -14,24 +14,54 @@ class Migration_1796686788078 extends BaseMigration {
 
   static identifier = '1796686788078';
 
+  constructor(dbPool, batch_size = 1000) {
+    super(dbPool);
+    this.batch_size = batch_size;
+  }
+
   async execute(obj=null) {
-    const res = await pgExec(this.dbPool, 'SELECT id, data FROM edge ORDER BY id');
-    for (const row of res.rows) {
-      const data = _move_drug_labels(row.data);
-      if (!isDeepStrictEqual(data, row.data)) {
-        await pgExec(this.dbPool, 'UPDATE edge SET data = $1::jsonb WHERE id = $2', [JSON.stringify(data), row.id]);
+    await pgExec(this.dbPool, 'LOCK TABLE edge IN SHARE ROW EXCLUSIVE MODE');
+    for await (const rows of this._edge_batches()) {
+      const changed = [];
+      for (const row of rows) {
+        const data = _move_drug_labels(row.data);
+        if (!isDeepStrictEqual(data, row.data)) {
+          changed.push({ id: row.id, data: JSON.stringify(data) });
+        }
+      }
+      if (changed.length > 0) {
+        await pgExec(this.dbPool, `
+          UPDATE edge SET data = updated.data::jsonb
+          FROM unnest($1::bigint[], $2::text[]) AS updated(id, data)
+          WHERE edge.id = updated.id`,
+          [changed.map((row) => row.id), changed.map((row) => row.data)]);
       }
     }
     return true;
   }
 
   async verify(obj=null) {
-    const res = await pgExec(this.dbPool, 'SELECT data FROM edge');
-    return res.rows.every((row) => isDeepStrictEqual(_move_drug_labels(row.data), row.data));
+    for await (const rows of this._edge_batches()) {
+      if (!rows.every((row) => isDeepStrictEqual(_move_drug_labels(row.data), row.data))) {
+        return false;
+      }
+    }
+    return true;
   }
 
   success_message(obj=null) {
     return `move_drug_labels_out_of_edge_publications`;
+  }
+
+  async *_edge_batches() {
+    let last_id = 0;
+    while (true) {
+      const res = await pgExec(this.dbPool,
+        'SELECT id, data FROM edge WHERE id > $1 ORDER BY id LIMIT $2', [last_id, this.batch_size]);
+      if (res.rows.length === 0) return;
+      yield res.rows;
+      last_id = res.rows[res.rows.length - 1].id;
+    }
   }
 
 }
