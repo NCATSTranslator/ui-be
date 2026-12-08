@@ -316,8 +316,8 @@ function _test_make_rule_group_publications() {
           ]
         },
         "drug_labels": [
-          "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab",
-          "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345"
+          {"id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:multiomics-drugapprovals"},
+          {"id": "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345", "infores": "infores:multiomics-drugapprovals"}
         ]
       },
       "context": {
