@@ -11,7 +11,7 @@ const suite = {
   tests: {
     make_knode_rules: _test_make_knode_rules(),
     make_kedge_rules: _test_make_kedge_rules(),
-    make_rule_group_publications_by_knowledge_level: _test_make_rule_group_publications_by_knowledge_level(),
+    make_rule_group_publications: _test_make_rule_group_publications(),
     make_rule_collect_publication_supporting_text: _test_make_rule_collect_publication_supporting_text(),
     make_rule_collect_clinical_trial_metadata: _test_make_rule_collect_clinical_trial_metadata(),
     make_rule_tag_attribute: _test_make_rule_tag_attribute()
@@ -180,6 +180,7 @@ function _test_make_kedge_rules() {
         "publications": {
           "trusted": [{ "id": "PMID:123", "infores": "infores:gtopdb" }]
         },
+        "drug_labels": [],
         "supporting_text": {},
         "supporting_trials": {}
       },
@@ -206,7 +207,7 @@ function _test_make_kedge_rules() {
   });
 }
 
-function _test_make_rule_group_publications_by_knowledge_level() {
+function _test_make_rule_group_publications() {
   return test.make_function_test({
     "single-publication": {
       "args": [],
@@ -215,7 +216,8 @@ function _test_make_rule_group_publications_by_knowledge_level() {
           "test-kl": [
             {"id": "PMID:123", "infores": "test-source"}
           ]
-        }
+        },
+        "drug_labels": []
       },
       "context": {
         "source": {
@@ -241,7 +243,8 @@ function _test_make_rule_group_publications_by_knowledge_level() {
             {"id": "PMID:4", "infores": "test-source-1"},
             {"id": "PMID:1", "infores": "test-source-3"}
           ]
-        }
+        },
+        "drug_labels": []
       },
       "context": {
         "source": [
@@ -282,7 +285,8 @@ function _test_make_rule_group_publications_by_knowledge_level() {
             {"id": "PMID:1", "infores": "test-source"},
             {"id": "PMID:1", "infores": "test-source"}
           ]
-        }
+        },
+        "drug_labels": []
       },
       "context": {
         "source": [
@@ -303,10 +307,83 @@ function _test_make_rule_group_publications_by_knowledge_level() {
       },
       post: test.apply_rule
     },
+    "drug-approvals-dailymed-grouped-as-drug-labels": {
+      "args": [],
+      "expected": {
+        "publications": {
+          "trusted": [
+            {"id": "PMID:1", "infores": "infores:multiomics-drugapprovals"}
+          ]
+        },
+        "drug_labels": [
+          {"id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:multiomics-drugapprovals"},
+          {"id": "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345", "infores": "infores:multiomics-drugapprovals"}
+        ]
+      },
+      "context": {
+        "source": {
+          "attributes": [
+            {
+              "attribute_type_id": "biolink:publications",
+              "value": [
+                "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab",
+                "PMID:1",
+                "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345"
+              ]
+            }
+          ],
+          "__context__": {"infores": "infores:multiomics-drugapprovals", "knowledge_level": "trusted"}
+        },
+        "target": {}
+      },
+      post: test.apply_rule
+    },
+    "other-source-dailymed-grouped-as-publication": {
+      "args": [],
+      "expected": {
+        "publications": {
+          "trusted": [
+            {"id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:dailymed"}
+          ]
+        },
+        "drug_labels": []
+      },
+      "context": {
+        "source": {
+          "attributes": [
+            {
+              "attribute_type_id": "biolink:publications",
+              "value": ["dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab"]
+            }
+          ],
+          "__context__": {"infores": "infores:dailymed", "knowledge_level": "trusted"}
+        },
+        "target": {}
+      },
+      post: test.apply_rule
+    },
+    "drug-approvals-dailymed-missing-setid-dropped": {
+      "args": [],
+      "expected": {
+        "publications": {},
+        "drug_labels": []
+      },
+      "context": {
+        "source": {
+          "attributes": [
+            {"attribute_type_id": "biolink:publications", "value": ["dailymed:"]}
+          ],
+          "__context__": {"infores": "infores:multiomics-drugapprovals", "knowledge_level": "trusted"}
+        },
+        "target": {}
+      },
+      post: test.apply_rule
+    },
     "no-publications": {
       "args": [],
       "expected": {
-        "publications": {}
+        "publications": {},
+        "drug_labels": []
       },
       "context": {
         "source": {},
