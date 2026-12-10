@@ -50,7 +50,8 @@ function _test_merge_fragments() {
                   "provenance": [],
                   "publications": {},
                   "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
-                  "trials": []
+                  "trials": [],
+                  "drug_labels": []
                 }
               },
               "updates": [
@@ -91,7 +92,8 @@ function _test_merge_fragments() {
                   "provenance": [],
                   "publications": {},
                   "metadata": { "edge_bindings": ["eb2"], "inverted_id": null, "is_root": true },
-                  "trials": []
+                  "trials": [],
+                  "drug_labels": []
                 }
               },
               "updates": [
@@ -163,6 +165,7 @@ function _test_merge_fragments() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1", "eb2"], "inverted_id": null, "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           }
         },

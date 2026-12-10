@@ -88,6 +88,7 @@ export function testEdge(subject, object, predicate, extra = {}) {
     publications: {},
     metadata: null,
     trials: [],
+    drug_labels: [],
     tags: {},
     source_time: SOURCE_TIME,
     ...extra,
