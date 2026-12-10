@@ -6,25 +6,35 @@ import { v5 as uuidv5, validate as is_uuid } from "uuid";
 
 const MOCK_PK_NAMESPACE = "6f1c2b4e-8d3a-4f5b-9c7e-2a1d0b3e4f5c";
 
+/* The mock data is read from disk when a message is asked for, never held in memory: startup only
+ * records where each message's file is. A data set's results run to hundreds of MB, so preloading
+ * them put a ceiling on how many pks the mock could serve. The cost moved to the request: every
+ * status or result fetch now reads and parses the files it needs, which is also closer to what the
+ * real client does (it fetches and parses each message from the ARS). */
 class ARSClient {
   constructor(base_path) {
-    this.data = {};
+    // pk -> message name ("trace", "results") -> { file, nested }
+    this.files = {};
     this.query_pks = new Map();
-    this._assign_data_from([base_path]);
+    this._index_files_from([base_path]);
     for (const [name, pk] of this.query_pks) {
       if (name !== pk) logger.info(`[mock ARS] query ${name} is served as pk ${pk}`);
     }
   }
 
   mock_queries() {
-    return [...this.query_pks.values()].map((pk) => ({ pk, query_graph: this.data[pk]?.trace?.query_graph ?? null }));
+    return [...this.query_pks.values()].map((pk) => {
+      const trace = this.files[pk]?.trace;
+      const query_graph = trace === undefined ? null : JSON.parse(fs.readFileSync(trace.file)).query_graph;
+      return { pk, query_graph: query_graph ?? null };
+    });
   }
 
-  _assign_data_from(path) {
+  _index_files_from(path) {
     if (fs.statSync(path.join("/")).isDirectory()) {
       const files = fs.readdirSync(path.join("/"));
       for (const file of files) {
-        this._assign_data_from(path.concat(file));
+        this._index_files_from(path.concat(file));
       }
     } else {
       const file_name_parts = path.at(-1).split(".");
@@ -33,15 +43,36 @@ class ARSClient {
       const name = path.at(-2);
       const pk = is_uuid(name) ? name : uuidv5(name, MOCK_PK_NAMESPACE);
       if (path.length === 3) this.query_pks.set(name, pk);
-      if (this.data[pk] === undefined) {
-        this.data[pk] = {};
+      if (this.files[pk] === undefined) {
+        this.files[pk] = {};
       }
       const key = file_name_parts.at(0);
-      this.data[pk][key] = JSON.parse(fs.readFileSync(path.join("/")));
-      if (path.length > 3 && key === "results") {
-        this.data[pk][key] = this.data[pk][key].fields.data;
-      }
+      // A merged version's results file (one level down) is the ARS's own response to a message
+      // fetch, so the message is inside it; a top-level file is the message itself.
+      this.files[pk][key] = { file: path.join("/"), nested: path.length > 3 };
     }
+  }
+
+  /* Reads one message off disk. Resolves to [meta, message] like the real client's fetch, with
+   * the read and parse times where the real one reports its fetch and parse times. A message
+   * with no file is undefined, as it was when the data was preloaded. */
+  async _read_message(pk, key) {
+    const meta = {
+      fetch_ms: 0,
+      parse_ms: 0,
+      status: "done",
+      headers: ""
+    };
+    const entry = this.files[pk]?.[key];
+    if (entry === undefined) return [meta, undefined];
+    let start_time = new Date();
+    const raw = await fs.promises.readFile(entry.file);
+    meta.fetch_ms = new Date() - start_time;
+    start_time = new Date();
+    let message = JSON.parse(raw);
+    if (entry.nested && key === "results") message = message.fields.data;
+    meta.parse_ms = new Date() - start_time;
+    return [meta, message];
   }
 
 
@@ -79,21 +110,12 @@ class ARSClient {
   }
 
   async _fetchMessage(uuid, doTrace=false, compress=false) {
-    const meta = {
-      fetch_ms: 0,
-      parse_ms: 0,
-      status: "done",
-      headers: ""
-    };
-    if (doTrace) {
-      return [meta, this.data[uuid].trace];
-    }
-    return [meta, this.data[uuid].results];
+    return this._read_message(uuid, doTrace ? "trace" : "results");
   }
 
   async _collectMergedResults(pkey, fetchCompleted=false) {
     const ltype = fetchCompleted ? 'query-result' : 'query-status';
-    if (this.data[pkey] === undefined) {
+    if (this.files[pkey] === undefined) {
       logger.warn({ltype: ltype, pk: pkey}, '[mock ARS] no data for pk; reporting it as complete with no results');
       return {
         pk: pkey,
