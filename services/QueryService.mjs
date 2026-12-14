@@ -16,7 +16,7 @@ class QueryService {
   }
 
   async stop() {
-    this._queryStore.pool.end();
+    await this._queryStore.pool.end();
   }
 
   async getQueryById(qid) {
