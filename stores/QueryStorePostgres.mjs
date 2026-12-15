@@ -48,8 +48,7 @@ class QueryStorePostgres {
     const res = await pgExec(this.pool, `
       SELECT *
       FROM queries
-      WHERE status = 'running'
-        AND time_updated < NOW() - INTERVAL '2 minutes';`);
+      WHERE ${_sql_is_stale('queries')};`);
     return res.rows.map(row => new Query(row));
   }
 
@@ -97,7 +96,7 @@ class QueryStorePostgres {
     });
   }
 
-  async UNSAFE_batch_update(queries) {
+  async UNSAFE_update_stale_queries(queries) {
     const sql_values = [];
     const params = [];
     let p = 1;
@@ -115,7 +114,8 @@ class QueryStorePostgres {
       FROM (
         VALUES ${sql_values.join(",\n")}
       ) AS v(pk, status, time_updated, metadata)
-      WHERE q.pk = v.pk`, params);
+      WHERE q.pk = v.pk
+        AND ${_sql_is_stale('q')}`, params);
     return res.rowCount;
   }
 
@@ -127,4 +127,8 @@ class QueryStorePostgres {
     }
     return query;
   }
+}
+
+function _sql_is_stale(q) {
+  return `${q}.status = 'running' AND ${q}.time_updated < NOW() - INTERVAL '2 minutes'`;
 }

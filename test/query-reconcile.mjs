@@ -15,7 +15,7 @@ function make_mock_services({ stale_queries, ars_records }) {
   };
   const query_service = {
     async get_stale_queries() { return stale_queries; },
-    async UNSAFE_batch_update(queries) {
+    async UNSAFE_update_stale_queries(queries) {
       calls.updates.push(queries.map((query) => ({
         pk: query.pk,
         status: query.status,

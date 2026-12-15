@@ -51,7 +51,7 @@ async function main(translator_service, query_service) {
       }
     }
     if (!cmn.is_array_empty(updates)) {
-      update_count += await query_service.UNSAFE_batch_update(updates);
+      update_count += await query_service.UNSAFE_update_stale_queries(updates);
     }
     if (!cmn.is_array_empty(lost_pks)) {
       delete_count += await query_service.delete_lost_queries(lost_pks);

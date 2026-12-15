@@ -124,6 +124,42 @@ try {
   ok(isDeepStrictEqual(stored_project.data, { pks: [young_pk, complete_pk] }),
     "the deleted query is dropped from the project and the other pks keep their order");
 
+  const stale_pk = randomUUID();
+  const touched_pk = randomUUID();
+  const finished_pk = randomUUID();
+  await pgExec(pool,
+    "INSERT INTO queries (pk, status, time_updated, metadata) VALUES ($1, 'running', NOW() - INTERVAL '5 minutes', $2)",
+    [stale_pk, { aras: ["ara-a"] }]);
+  await pgExec(pool,
+    "INSERT INTO queries (pk, status, time_updated, metadata) VALUES ($1, 'running', NOW(), $2)",
+    [touched_pk, { aras: ["ara-a"] }]);
+  await pgExec(pool,
+    "INSERT INTO queries (pk, status, time_updated, metadata) VALUES ($1, 'complete', NOW() - INTERVAL '5 minutes', $2)",
+    [finished_pk, { aras: ["ara-a"] }]);
+
+  const stale_pks = (await store.get_stale_queries()).map((query) => query.pk);
+  ok(isDeepStrictEqual(
+      [stale_pks.includes(stale_pk), stale_pks.includes(touched_pk), stale_pks.includes(finished_pk)],
+      [true, false, false]),
+    "only a running query that has not been updated for 2 minutes is stale");
+
+  const update_count = await store.UNSAFE_update_stale_queries([
+    { pk: stale_pk, status: "complete", metadata: { aras: ["ara-b"] } },
+    { pk: touched_pk, status: "complete", metadata: { aras: ["ara-b"] } },
+    { pk: finished_pk, status: "error", metadata: { aras: ["ara-b"] } }
+  ]);
+  ok(update_count === 1,
+    "the stale update reports only the rows it wrote");
+  const stored_stale = await store.retrieveQueryByPk(stale_pk);
+  ok(stored_stale.status === "complete" && isDeepStrictEqual(stored_stale.metadata, { aras: ["ara-b"] }),
+    "a query that is still stale is written");
+  const stored_touched = await store.retrieveQueryByPk(touched_pk);
+  ok(stored_touched.status === "running" && isDeepStrictEqual(stored_touched.metadata, { aras: ["ara-a"] }),
+    "a running query that was updated after it was read is not overwritten");
+  const stored_finished = await store.retrieveQueryByPk(finished_pk);
+  ok(stored_finished.status === "complete" && isDeepStrictEqual(stored_finished.metadata, { aras: ["ara-a"] }),
+    "a query that finished after it was read is not overwritten");
+
   let duplicate_error_code = null;
   try {
     await pgExec(pool, "INSERT INTO queries (pk) VALUES ($1)", [old_owned_pk]);

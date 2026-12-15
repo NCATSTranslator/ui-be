@@ -58,8 +58,8 @@ class QueryService {
 
   // Query writes should normally occur due to the ARS publishing an update. Only use this function
   // in very special cases.
-  async UNSAFE_batch_update(queries) {
-    return this._queryStore.UNSAFE_batch_update(queries);
+  async UNSAFE_update_stale_queries(queries) {
+    return this._queryStore.UNSAFE_update_stale_queries(queries);
   }
 
   async _handleUpdate(update) {
