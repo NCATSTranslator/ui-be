@@ -414,6 +414,54 @@ function _test_client_request_to_trapi_query() {
         }
       }
     },
+    "chemicals--related_to-->genes--related_to-->diseases_trapi_1_6": {
+      config_loader: () => load_trapi({
+        "query_subject_key": "sn",
+        "query_object_key": "on",
+        "query_version": "1.6"
+      }),
+      "args": [
+        {
+          "type": "pathfinder",
+          "subject": {
+            "id": "CHEBI:31690",
+            "category": "biolink:ChemicalEntity"
+          },
+          "object": {
+            "id": "MONDO:0004784",
+            "category": "biolink:Disease"
+          },
+          "constraint": "biolink:Gene"
+        }
+      ],
+      "expected": {
+        "message": {
+          "query_graph": {
+            "nodes": {
+              "sn": {
+                "ids": ["CHEBI:31690"],
+                "categories": ["biolink:ChemicalEntity"]
+              },
+              "on": {
+                "ids": ["MONDO:0004784"],
+                "categories": ["biolink:Disease"]
+              }
+            },
+            "paths": {
+              "*0": {
+                "subject": "sn",
+                "object": "on",
+                "constraints": [
+                  {
+                    "intermediate_categories": ["biolink:Gene"]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "lookup--related_to-->chemical": {
       config_loader: () => load_trapi(_test_config),
       "args": [
@@ -4684,6 +4732,7 @@ function _test_QEdge() {
 function _test_QPath() {
   return test.make_class_test({
     "with_constraint": {
+      "config_loader": () => load_trapi(_test_config),
       "class_constructor": {
         "args": ["p0", "sn", "on", "biolink:Gene"],
         "expected": {
@@ -4701,6 +4750,27 @@ function _test_QPath() {
             "subject": "sn",
             "object": "on",
             "constraints": [{ "required_intermediate_categories": ["biolink:Gene"] }]
+          }
+        }
+      ]
+    },
+    "with_constraint_trapi_1_6": {
+      "config_loader": () => load_trapi({
+        "query_subject_key": "sn",
+        "query_object_key": "on",
+        "query_version": "1.6"
+      }),
+      "class_constructor": {
+        "args": ["p0", "sn", "on", "biolink:Gene"]
+      },
+      "steps": [
+        {
+          "method": "to_trapi",
+          "args": [],
+          "expected": {
+            "subject": "sn",
+            "object": "on",
+            "constraints": [{ "intermediate_categories": ["biolink:Gene"] }]
           }
         }
       ]
