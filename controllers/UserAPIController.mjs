@@ -286,6 +286,11 @@ class UserAPIController {
           await this.translator_service.retainQuery(pk);
         }
       }
+      if (data.save_type === SAVE_TYPE.QUERY && !data.ars_pkey) {
+        const error = 'No PK in save for query';
+        wutil.log_internal_server_error(req, error);
+        return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, error);
+      }
 
       data.user_id = wutil.request_to_user_id(req);
       let save_data = new UserSavedData(data);

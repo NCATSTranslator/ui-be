@@ -57,6 +57,21 @@ try {
     'PUT missing save -> 404');
   ok((await status('DELETE', `/api/v1/users/me/saves/${MISSING_ID}`)) === 404,
     'DELETE missing save -> 404');
+
+  console.log('# user saves create validation');
+  ok((await status('POST', '/api/v1/users/me/saves',
+    { save_type: 'tag', label: 'saves-validation stored tag' })) === 200,
+    'POST tag save -> 200');
+  ok((await status('POST', '/api/v1/users/me/saves',
+    { save_type: 'query', label: 'saves-validation query without pk' })) === 400,
+    'POST query save without ars_pkey -> 400');
+  const list = await (await fetch(`${BASE_URL}/api/v1/users/me/saves`)).json();
+  const stored = list.find((save) => save.label === 'saves-validation stored tag');
+  ok(stored !== undefined, 'stored tag save appears in the saves list');
+  ok(!list.some((save) => save.label === 'saves-validation query without pk'),
+    'rejected query save does not appear in the saves list');
+  ok((await status('DELETE', `/api/v1/users/me/saves/${stored?.id}`)) === 204,
+    'DELETE stored tag save -> 204');
 } catch (err) {
   failures += 1;
   console.error(`  ✗ request failed: ${err.message} -- is the server running with auth_check=false?`);
