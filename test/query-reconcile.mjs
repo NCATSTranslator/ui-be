@@ -3,12 +3,14 @@ export { test_query_reconcile }
 import * as ast from 'node:assert';
 import { main } from '../utilities/node/reconcile-query-state.mjs';
 
-function make_fixture(stale_queries, notifications) {
+const _UNUSED_HTTP_META = null;
+
+function make_mock_services({ stale_queries, ars_records }) {
   const calls = { requested_pks: [], updates: [], lost_pks: [] };
   const translator_service = {
     async get_notification_statuses(pks) {
       calls.requested_pks.push(pks);
-      return [null, notifications];
+      return [_UNUSED_HTTP_META, ars_records.filter((record) => pks.includes(record.pk))];
     }
   };
   const query_service = {
@@ -30,7 +32,7 @@ function make_fixture(stale_queries, notifications) {
 }
 
 async function test_no_stale_queries_skips_the_ars() {
-  const { translator_service, query_service, calls } = make_fixture([], []);
+  const { translator_service, query_service, calls } = make_mock_services({ stale_queries: [], ars_records: [] });
   const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 0, delete_count: 0 },
@@ -39,9 +41,10 @@ async function test_no_stale_queries_skips_the_ars() {
 }
 
 async function test_unchanged_running_query_is_left_alone() {
-  const { translator_service, query_service, calls } = make_fixture(
-    [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
-    [{ pk: 'pk-1', status: 'Running', merged_list: [['mv-1', 'ara-a']] }]);
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
+    ars_records: [{ pk: 'pk-1', status: 'Running', merged_list: [['mv-1', 'ara-a']] }]
+  });
   const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 0, delete_count: 0 },
@@ -52,9 +55,10 @@ async function test_unchanged_running_query_is_left_alone() {
 }
 
 async function test_running_query_gains_new_aras() {
-  const { translator_service, query_service, calls } = make_fixture(
-    [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
-    [{ pk: 'pk-1', status: 'Running', merged_list: [['mv-1', 'ara-a'], ['mv-2', 'ara-b']] }]);
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
+    ars_records: [{ pk: 'pk-1', status: 'Running', merged_list: [['mv-1', 'ara-a'], ['mv-2', 'ara-b']] }]
+  });
   const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 1, delete_count: 0 },
@@ -64,9 +68,10 @@ async function test_running_query_gains_new_aras() {
 }
 
 async function test_done_query_is_completed() {
-  const { translator_service, query_service, calls } = make_fixture(
-    [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
-    [{ pk: 'pk-1', status: 'Done', merged_list: [['mv-1', 'ara-a']] }]);
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
+    ars_records: [{ pk: 'pk-1', status: 'Done', merged_list: [['mv-1', 'ara-a']] }]
+  });
   const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 1, delete_count: 0 },
@@ -76,9 +81,10 @@ async function test_done_query_is_completed() {
 }
 
 async function test_errored_query_without_a_merged_list_keeps_its_aras() {
-  const { translator_service, query_service, calls } = make_fixture(
-    [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
-    [{ pk: 'pk-1', status: 'Error', merged_list: null }]);
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
+    ars_records: [{ pk: 'pk-1', status: 'Error', merged_list: null }]
+  });
   const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 1, delete_count: 0 },
@@ -88,9 +94,10 @@ async function test_errored_query_without_a_merged_list_keeps_its_aras() {
 }
 
 async function test_query_without_an_ars_record_is_lost() {
-  const { translator_service, query_service, calls } = make_fixture(
-    [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
-    [{ pk: 'pk-1', status: null, merged_list: null }]);
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
+    ars_records: [{ pk: 'pk-1', status: null, merged_list: null }]
+  });
   const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 0, delete_count: 1 },
@@ -99,22 +106,28 @@ async function test_query_without_an_ars_record_is_lost() {
   ast.deepStrictEqual(calls.updates, [], 'a query the ARS has no record of must not be written');
 }
 
-async function test_query_with_an_unknown_status_is_lost() {
-  const { translator_service, query_service, calls } = make_fixture(
-    [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
-    [{ pk: 'pk-1', status: 'Queued', merged_list: [['mv-1', 'ara-a'], ['mv-2', 'ara-b']] }]);
+async function test_query_with_an_unknown_status_is_left_alone() {
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
+    ars_records: [{ pk: 'pk-1', status: 'Queued', merged_list: [['mv-1', 'ara-a'], ['mv-2', 'ara-b']] }]
+  });
   const counts = await main(translator_service, query_service);
 
-  ast.deepStrictEqual(counts, { update_count: 0, delete_count: 1 },
-    'a query with an unknown ARS status must count as one delete');
-  ast.deepStrictEqual(calls.lost_pks, [['pk-1']], 'a query with an unknown ARS status must be deleted');
+  ast.deepStrictEqual(counts, { update_count: 0, delete_count: 0 },
+    'a query with an unknown ARS status must not count as a change');
+  ast.deepStrictEqual(calls.lost_pks, [], 'a query with an unknown ARS status must not be deleted');
   ast.deepStrictEqual(calls.updates, [], 'a query with an unknown ARS status must not be written');
 }
 
 async function test_unrequested_pk_is_ignored() {
-  const { translator_service, query_service, calls } = make_fixture(
-    [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
-    [{ pk: 'pk-2', status: null, merged_list: null }, { pk: 'pk-3', status: 'Done', merged_list: [['mv-1', 'ara-a']] }]);
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [{ pk: 'pk-1', status: 'running', metadata: { aras: ['ara-a'] } }],
+    ars_records: []
+  });
+  translator_service.get_notification_statuses = async () => [_UNUSED_HTTP_META, [
+    { pk: 'pk-2', status: null, merged_list: null },
+    { pk: 'pk-3', status: 'Done', merged_list: [['mv-1', 'ara-a']] }
+  ]];
   const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 0, delete_count: 0 },
@@ -123,20 +136,69 @@ async function test_unrequested_pk_is_ignored() {
   ast.deepStrictEqual(calls.updates, [], 'a pk that was not asked about must not be written');
 }
 
+async function test_query_the_ars_sent_no_record_for_is_left_alone() {
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [
+      { pk: 'pk-1', status: 'running', metadata: { aras: [] } },
+      { pk: 'pk-2', status: 'running', metadata: { aras: [] } }
+    ],
+    ars_records: [{ pk: 'pk-2', status: 'Done', merged_list: [['mv-1', 'ara-a']] }]
+  });
+  const logged = [];
+  const console_error = console.error;
+  console.error = (message) => logged.push(message);
+  let counts = null;
+  try {
+    counts = await main(translator_service, query_service);
+  } finally {
+    console.error = console_error;
+  }
+
+  ast.deepStrictEqual(counts, { update_count: 1, delete_count: 0 },
+    'only the query the ARS answered for must count as a change');
+  ast.deepStrictEqual(calls.updates, [[{ pk: 'pk-2', status: 'complete', aras: ['ara-a'] }]],
+    'a query the ARS sent no record for must not be written');
+  ast.deepStrictEqual(calls.lost_pks, [], 'a query the ARS sent no record for must not be deleted');
+  ast.deepStrictEqual(logged, ['ARS sent no record for pk pk-1'],
+    'a pk the ARS sent no record for must be logged');
+}
+
+async function test_stale_queries_are_asked_about_in_batches() {
+  const stale_queries = [];
+  const ars_records = [];
+  for (let i = 1; i <= 450; i++) {
+    stale_queries.push({ pk: `pk-${i}`, status: 'running', metadata: { aras: [] } });
+    ars_records.push({ pk: `pk-${i}`, status: 'Done', merged_list: [['mv-1', 'ara-a']] });
+  }
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: stale_queries,
+    ars_records: ars_records
+  });
+  const counts = await main(translator_service, query_service);
+
+  ast.deepStrictEqual(counts, { update_count: 450, delete_count: 0 },
+    'the updates of every batch must be counted');
+  ast.deepStrictEqual(calls.requested_pks.map((pks) => pks.length), [200, 200, 50],
+    'the ARS must be asked about at most 200 pks at a time');
+  ast.deepStrictEqual(calls.updates.map((queries) => queries.length), [200, 200, 50],
+    'the updates must be written one batch at a time');
+}
+
 async function test_each_query_gets_its_own_outcome() {
-  const { translator_service, query_service, calls } = make_fixture(
-    [
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [
       { pk: 'pk-1', status: 'running', metadata: { aras: [] } },
       { pk: 'pk-2', status: 'running', metadata: { aras: ['ara-a'] } },
       { pk: 'pk-3', status: 'running', metadata: { aras: ['ara-a'] } },
       { pk: 'pk-4', status: 'running', metadata: { aras: [] } }
     ],
-    [
+    ars_records: [
       { pk: 'pk-1', status: 'Done', merged_list: [['mv-1', 'ara-b']] },
       { pk: 'pk-2', status: null, merged_list: null },
       { pk: 'pk-3', status: 'Running', merged_list: [['mv-2', 'ara-a']] },
       { pk: 'pk-4', status: 'Error', merged_list: null }
-    ]);
+    ]
+  });
   const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 2, delete_count: 1 },
@@ -157,7 +219,9 @@ async function test_query_reconcile() {
   await test_done_query_is_completed();
   await test_errored_query_without_a_merged_list_keeps_its_aras();
   await test_query_without_an_ars_record_is_lost();
-  await test_query_with_an_unknown_status_is_lost();
+  await test_query_with_an_unknown_status_is_left_alone();
   await test_unrequested_pk_is_ignored();
+  await test_query_the_ars_sent_no_record_for_is_left_alone();
+  await test_stale_queries_are_asked_about_in_batches();
   await test_each_query_gets_its_own_outcome();
 }
