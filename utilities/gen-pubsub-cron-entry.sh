@@ -1,10 +1,15 @@
 #!/bin/bash
 config_file=$1
 override_file=$2
-if [[ -z "$override_file" ]]; then
-  echo "*/5 * * * * root /usr/local/bin/node /app/utilities/node/reconcile-query-state.mjs $config_file >> /var/log/cron.log 2>&1" > /etc/cron.d/pubsub-handler
-  echo "17 3 * * * root /usr/local/bin/node /app/utilities/node/purge-unowned-queries.mjs $config_file >> /var/log/cron.log 2>&1" >> /etc/cron.d/pubsub-handler
-else
-  echo "*/5 * * * * root /usr/local/bin/node /app/utilities/node/reconcile-query-state.mjs $config_file $override_file >> /var/log/cron.log 2>&1" > /etc/cron.d/pubsub-handler
-  echo "17 3 * * * root /usr/local/bin/node /app/utilities/node/purge-unowned-queries.mjs $config_file $override_file >> /var/log/cron.log 2>&1" >> /etc/cron.d/pubsub-handler
-fi
+cron_file=/etc/cron.d/pubsub-handler
+
+job() {
+  local schedule=$1
+  local script=$2
+  echo "$schedule root /usr/local/bin/node /app/utilities/node/$script.mjs $config_file $override_file >> /var/log/cron.log 2>&1"
+}
+
+{
+  job "*/5 * * * *" reconcile-query-state
+  job "17 3 * * *" purge-unowned-queries
+} > "$cron_file"
