@@ -6,7 +6,7 @@ import { main } from '../utilities/node/reconcile-query-state.mjs';
 const _UNUSED_HTTP_META = null;
 
 function make_mock_services({ stale_queries, ars_records }) {
-  const calls = { requested_pks: [], updates: [], lost_pks: [] };
+  const calls = { requested_pks: [], updates: [], written_stats: [], lost_pks: [] };
   const translator_service = {
     async get_notification_statuses(pks) {
       calls.requested_pks.push(pks);
@@ -21,6 +21,7 @@ function make_mock_services({ stale_queries, ars_records }) {
         status: query.status,
         aras: query.metadata.aras
       })));
+      calls.written_stats.push(queries.map((query) => query.metadata.stats));
       return queries.length;
     },
     async delete_lost_queries(pks) {
@@ -99,6 +100,25 @@ async function test_done_query_is_completed() {
     'a query the ARS reports as done must count as one update');
   ast.deepStrictEqual(calls.updates, [[{ pk: 'pk-1', status: 'complete', aras: ['ara-a'] }]],
     'a query the ARS reports as done must be written as complete');
+}
+
+async function test_written_query_gets_the_ars_counts() {
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [
+      { pk: 'pk-1', status: 'running', metadata: { aras: [], stats: { result_count: null, aux_graph_count: null } } },
+      { pk: 'pk-2', status: 'running', metadata: { aras: [], stats: { result_count: 3, aux_graph_count: 4 } } }
+    ],
+    ars_records: [
+      { pk: 'pk-1', status: 'Done', merged_list: [['mv-1', 'ara-a']], stats: { results: 7, auxiliary_graphs: 12, knowledge_graph_nodes: 30 } },
+      { pk: 'pk-2', status: 'Done', merged_list: [['mv-1', 'ara-a']], stats: null }
+    ]
+  });
+  await main(translator_service, query_service);
+
+  ast.deepStrictEqual(calls.written_stats, [[
+    { result_count: 7, aux_graph_count: 12 },
+    { result_count: 3, aux_graph_count: 4 }
+  ]], 'a query must be written with the counts the ARS reports, and keep its own when the ARS reports none');
 }
 
 async function test_errored_query_without_a_merged_list_keeps_its_aras() {
@@ -239,6 +259,7 @@ async function test_query_reconcile() {
   await test_running_query_gains_new_aras();
   await test_merged_list_that_did_not_grow_leaves_the_aras_alone();
   await test_done_query_is_completed();
+  await test_written_query_gets_the_ars_counts();
   await test_errored_query_without_a_merged_list_keeps_its_aras();
   await test_query_without_an_ars_record_is_lost();
   await test_query_with_an_unknown_status_is_left_alone();

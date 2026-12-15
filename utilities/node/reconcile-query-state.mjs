@@ -41,6 +41,12 @@ async function main(translator_service, query_service) {
         if (has_new_aras) {
           query.metadata.aras = ars_aras;
         }
+        if (!cmn.is_missing(record.stats)) {
+          query.metadata.stats = {
+            result_count: record.stats.results,
+            aux_graph_count: record.stats.auxiliary_graphs
+          };
+        }
         updates.push(query);
       }
     }
