@@ -133,7 +133,10 @@ function gen_user_query(uq_data) {
     aras: aras,
     query: uq_data.data.description,
     title: uq_data.data.title ?? null,
-    statistics: uq_data.metadata?.stats ?? new QueryStatistics(),
+    statistics: {
+      result_count: _approximate_count(uq_data.metadata?.stats?.result_count),
+      aux_graph_count: _approximate_count(uq_data.metadata?.stats?.aux_graph_count)
+    },
     time_viewed: uq_data.data.last_seen ?? null,
     time_created: uq_data.time_created,
     time_updated: uq_data.time_updated,
