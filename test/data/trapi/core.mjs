@@ -2183,6 +2183,36 @@ function _test_get_primary_source() {
           "https://automat.renci.org/gtopdb/record/2"
         ]
       }
+    },
+    "aliased_primary_source": {
+      "args": [
+        {
+          "sources": [
+            {
+              "resource_id": "infores:geneticskp",
+              "resource_role": "primary_knowledge_source"
+            },
+            {
+              "resource_id": "infores:arax",
+              "resource_role": "aggregator_knowledge_source",
+              "upstream_resource_ids": [
+                "infores:geneticskp"
+              ]
+            },
+            {
+              "resource_id": "infores:shepherd-arax",
+              "resource_role": "aggregator_knowledge_source",
+              "upstream_resource_ids": [
+                "infores:arax"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "infores": "infores:genetics-data-provider",
+        "records": []
+      }
     }
   });
 }
