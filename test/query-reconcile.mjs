@@ -63,8 +63,29 @@ async function test_running_query_gains_new_aras() {
 
   ast.deepStrictEqual(counts, { update_count: 1, delete_count: 0 },
     'a running query with a new ARA must count as one update');
-  ast.deepStrictEqual(calls.updates, [[{ pk: 'pk-1', status: 'running', aras: ['ara-a', 'ara-b'] }]],
-    'a running query must be written with the ARAs the ARS has merged');
+  ast.deepStrictEqual(calls.updates, [[{ pk: 'pk-1', status: 'running', aras: ['ara-b', 'ara-a'] }]],
+    'a running query must be written with the ARAs the ARS has merged, newest first');
+}
+
+async function test_merged_list_that_did_not_grow_leaves_the_aras_alone() {
+  const { translator_service, query_service, calls } = make_mock_services({
+    stale_queries: [
+      { pk: 'pk-1', status: 'running', metadata: { aras: ['ara-b', 'ara-a'] } },
+      { pk: 'pk-2', status: 'running', metadata: { aras: ['ara-b', 'ara-a'] } },
+      { pk: 'pk-3', status: 'running', metadata: { aras: ['ara-b', 'ara-a'] } }
+    ],
+    ars_records: [
+      { pk: 'pk-1', status: 'Running', merged_list: [['mv-1', 'ara-a']] },
+      { pk: 'pk-2', status: 'Running', merged_list: [['mv-1', 'ara-b'], ['mv-2', 'ara-a']] },
+      { pk: 'pk-3', status: 'Done', merged_list: [['mv-1', 'ara-a']] }
+    ]
+  });
+  const counts = await main(translator_service, query_service);
+
+  ast.deepStrictEqual(counts, { update_count: 1, delete_count: 0 },
+    'a merged list that is shorter or in a different order must not count as a change');
+  ast.deepStrictEqual(calls.updates, [[{ pk: 'pk-3', status: 'complete', aras: ['ara-b', 'ara-a'] }]],
+    'a query whose status changed must be written with its existing ARAs when the merged list did not grow');
 }
 
 async function test_done_query_is_completed() {
@@ -216,6 +237,7 @@ async function test_query_reconcile() {
   await test_no_stale_queries_skips_the_ars();
   await test_unchanged_running_query_is_left_alone();
   await test_running_query_gains_new_aras();
+  await test_merged_list_that_did_not_grow_leaves_the_aras_alone();
   await test_done_query_is_completed();
   await test_errored_query_without_a_merged_list_keeps_its_aras();
   await test_query_without_an_ars_record_is_lost();

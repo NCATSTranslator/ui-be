@@ -3,7 +3,7 @@ export { main };
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as cmn from "../../lib/common.mjs";
-import { ARSClient } from "../../lib/ARSClient.mjs";
+import { ARSClient, merged_versions_to_aras } from "../../lib/ARSClient.mjs";
 import { TranslatorService } from "../../services/TranslatorService.mjs";
 import { load_config, make_query_service } from "./cron-common.mjs";
 
@@ -34,13 +34,13 @@ async function main(translator_service, query_service) {
         console.error(`ARS sent an unknown status for pk ${query.pk}: ${record.status}`);
         continue;
       }
-      const aras = record.merged_list === null
-        ? query.metadata.aras
-        : record.merged_list.map(merged_entry => merged_entry[1]);
-      if (status !== query.status
-          || aras.length !== query.metadata.aras.length) {
+      const ars_aras = record.merged_list === null ? [] : merged_versions_to_aras(record.merged_list);
+      const has_new_aras = ars_aras.length > query.metadata.aras.length;
+      if (status !== query.status || has_new_aras) {
         query.status = status;
-        query.metadata.aras = aras;
+        if (has_new_aras) {
+          query.metadata.aras = ars_aras;
+        }
         updates.push(query);
       }
     }
