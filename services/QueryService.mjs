@@ -67,6 +67,8 @@ class QueryService {
     let storeQueryModel = await this.getQueryByPk(pk);
     if (storeQueryModel === null) return QUERY_SERVICE_MSG.QUERY_NOT_FOUND;
     if (storeQueryModel.status !== cmn.QUERY_STATUS.RUNNING) return QUERY_SERVICE_MSG.QUERY_COMPLETE
+    // TODO: Report a merged list that shrank or changed order, which the ARS should never send.
+    // Not implemented because updates can arrive out of order, so a shorter list here is usually just a late update.
     if (update.status === cmn.QUERY_STATUS.COMPLETE ||
         update.aras.length > storeQueryModel.metadata.aras.length) {
       // TODO: Optimize to only update the metadata if needed
