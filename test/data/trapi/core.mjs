@@ -3956,7 +3956,8 @@ function _test_AttributeIterator() {
 
 const _test_config = {
   "query_subject_key": "sn",
-  "query_object_key":  "on"
+  "query_object_key":  "on",
+  "query_version": "2.0"
 };
 
 function _test_Query() {

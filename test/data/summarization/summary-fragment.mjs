@@ -21,7 +21,7 @@ import {
 } from "#lib/summarization/summary-fragment.mjs";
 
 await bl.load_biolink(biolink_config());
-trapi.load_trapi({ "query_subject_key": "sn", "query_object_key": "on" });
+trapi.load_trapi({ "query_subject_key": "sn", "query_object_key": "on", "query_version": "2.0" });
 
 const suite = {
   tests: {
