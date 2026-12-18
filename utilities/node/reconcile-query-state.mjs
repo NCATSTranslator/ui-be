@@ -12,12 +12,10 @@ const _ARS_BATCH_SIZE = 200;
 async function main(translator_service, query_service) {
   const stale_queries = await query_service.get_stale_queries();
   let update_count = 0;
-  let delete_count = 0;
   for (let i = 0; i < stale_queries.length; i += _ARS_BATCH_SIZE) {
     const batch = stale_queries.slice(i, i + _ARS_BATCH_SIZE);
     const records = await _get_ars_records(translator_service, batch.map(query => query.pk));
     const updates = [];
-    const lost_pks = [];
     for (const query of batch) {
       const record = records.get(query.pk);
       if (record === undefined) {
@@ -27,7 +25,6 @@ async function main(translator_service, query_service) {
       const status = _ars_status_to_query_status(record.status);
       if (status === cmn.QUERY_STATUS.LOST) {
         console.error(`ARS has no record of pk ${query.pk}`);
-        lost_pks.push(query.pk);
         continue;
       }
       if (status === cmn.QUERY_STATUS.UNKNOWN) {
@@ -53,11 +50,8 @@ async function main(translator_service, query_service) {
     if (!cmn.is_array_empty(updates)) {
       update_count += await query_service.UNSAFE_update_stale_queries(updates);
     }
-    if (!cmn.is_array_empty(lost_pks)) {
-      delete_count += await query_service.delete_lost_queries(lost_pks);
-    }
   }
-  return { update_count: update_count, delete_count: delete_count };
+  return update_count;
 }
 
 async function _get_ars_records(translator_service, pks) {
@@ -89,9 +83,8 @@ if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const translator_service = new TranslatorService(new ARSClient(config.ars_endpoint, config.secrets.hmac.key));
   const query_service = make_query_service(config);
   try {
-    const { update_count, delete_count } = await main(translator_service, query_service);
+    const update_count = await main(translator_service, query_service);
     console.log(`Updated ${update_count} rows`);
-    console.log(`Deleted ${delete_count} lost queries`);
   } catch (err) {
     console.error(`Error occurred: ${err}`);
     process.exitCode = 1;
