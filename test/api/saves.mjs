@@ -59,12 +59,12 @@ try {
 
   // Create
   const create = await req('POST', '/api/v1/users/me/saves',
-    { save_type: 'query', label, notes: 'created by saves.mjs', data: { source: 'saves.mjs' } });
+    { save_type: 'tag', label, notes: 'created by saves.mjs', data: { source: 'saves.mjs' } });
   ok(create.res.status === 200, `create responds 200 (got ${create.res.status})`);
   const save = create.json;
   ok(save && save.id !== undefined && save.id !== null, 'created save has an id');
   ok(save && save.user_id === TEST_USER_ID, 'created save belongs to the test user');
-  ok(save && save.save_type === 'query', 'created save echoes the save_type');
+  ok(save && save.save_type === 'tag', 'created save echoes the save_type');
   ok(save && save.label === label, 'created save echoes the label');
 
   const saveId = save ? save.id : null;

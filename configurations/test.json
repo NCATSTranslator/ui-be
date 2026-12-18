@@ -6,7 +6,8 @@
   "json_payload_limit": "10mb",
   "trapi": {
     "query_subject_key": "sn",
-    "query_object_key": "on"
+    "query_object_key": "on",
+    "query_version": "1.6"
   },
   "ars_endpoint": {
     "client_id": "ui.test",

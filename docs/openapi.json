@@ -354,6 +354,9 @@
       "ClinicalTrial": {
         "$ref": "schemas/summary.json#/ClinicalTrial"
       },
+      "DrugLabel": {
+        "$ref": "schemas/summary.json#/DrugLabel"
+      },
       "TagDescription": {
         "$ref": "schemas/summary.json#/TagDescription"
       },

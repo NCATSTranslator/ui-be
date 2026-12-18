@@ -9,6 +9,7 @@ const suite = {
     sanitize: _test_sanitize(),
     is_clinical_trial: _test_is_clinical_trial(),
     is_publication: _test_is_publication(),
+    is_drug_label: _test_is_drug_label(),
     is_ontological: _test_is_ontological(),
     id_to_type_and_url: _test_id_to_type_and_url()
   }
@@ -147,6 +148,35 @@ function _test_is_publication() {
   });
 }
 
+function _test_is_drug_label() {
+  return test.make_function_test({
+    "dailymed_from_drug_approvals": {
+      "args": ["dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores:multiomics-drugapprovals"],
+      "expected": true
+    },
+    "uppercase_prefix_is_case_insensitive": {
+      "args": ["DailyMed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores:multiomics-drugapprovals"],
+      "expected": true
+    },
+    "dailymed_from_other_source": {
+      "args": ["dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores:dailymed"],
+      "expected": false
+    },
+    "other_publication_from_drug_approvals": {
+      "args": ["PMID:12345", "infores:multiomics-drugapprovals"],
+      "expected": false
+    },
+    "prefix_without_colon": {
+      "args": ["dailymed", "infores:multiomics-drugapprovals"],
+      "expected": false
+    },
+    "non_string_input": {
+      "args": [12345, "infores:multiomics-drugapprovals"],
+      "expected": false
+    }
+  });
+}
+
 function _test_is_ontological() {
   return test.make_function_test({
     "superclass_predicate": {
@@ -227,6 +257,10 @@ function _test_id_to_type_and_url() {
       "args": ["dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab"],
       "expected": ["dailymed", "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab"]
     },
+    "dailymed_doubled_prefix": {
+      "args": ["dailymed:dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab"],
+      "expected": ["dailymed", "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab"]
+    },
     "https_url_is_other": {
       "args": ["https://example.com/article"],
       "expected": ["other", "https://example.com/article"]
@@ -278,6 +312,10 @@ function _test_id_to_type_and_url() {
     },
     "dailymed_prefix_without_colon": {
       "args": ["dailymed"],
+      "expected": [null, null]
+    },
+    "dailymed_doubled_prefix_missing_setid": {
+      "args": ["dailymed:dailymed:"],
       "expected": [null, null]
     },
     // --- No matching tag and not a URL -> [null, null] ---
