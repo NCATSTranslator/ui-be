@@ -16,7 +16,7 @@ class QueryService {
   }
 
   async stop() {
-    this._queryStore.pool.end();
+    await this._queryStore.pool.end();
   }
 
   async getQueryById(qid) {
@@ -52,14 +52,22 @@ class QueryService {
     return this._queryStore.delete_unowned_queries();
   }
 
-  async delete_lost_queries(pks) {
-    return this._queryStore.delete_lost_queries(pks);
+  async time_out_queries() {
+    return this._queryStore.time_out_queries();
+  }
+
+  async get_query_ids_by_status(status, after_id, limit) {
+    return this._queryStore.get_query_ids_by_status(status, after_id, limit);
+  }
+
+  async set_query_status(pks, from_status, to_status) {
+    return this._queryStore.set_query_status(pks, from_status, to_status);
   }
 
   // Query writes should normally occur due to the ARS publishing an update. Only use this function
   // in very special cases.
-  async UNSAFE_batch_update(queries) {
-    return this._queryStore.UNSAFE_batch_update(queries);
+  async UNSAFE_update_stale_queries(queries) {
+    return this._queryStore.UNSAFE_update_stale_queries(queries);
   }
 
   async _handleUpdate(update) {
@@ -67,6 +75,8 @@ class QueryService {
     let storeQueryModel = await this.getQueryByPk(pk);
     if (storeQueryModel === null) return QUERY_SERVICE_MSG.QUERY_NOT_FOUND;
     if (storeQueryModel.status !== cmn.QUERY_STATUS.RUNNING) return QUERY_SERVICE_MSG.QUERY_COMPLETE
+    // TODO: Report a merged list that shrank or changed order, which the ARS should never send.
+    // Not implemented because updates can arrive out of order, so a shorter list here is usually just a late update.
     if (update.status === cmn.QUERY_STATUS.COMPLETE ||
         update.aras.length > storeQueryModel.metadata.aras.length) {
       // TODO: Optimize to only update the metadata if needed
