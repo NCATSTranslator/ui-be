@@ -74,6 +74,28 @@ class QueryStorePostgres {
     return res.rowCount;
   }
 
+  async get_query_ids_by_status(status, after_id, limit) {
+    const res = await pgExec(this.pool, `
+      SELECT id, pk
+      FROM queries
+      WHERE status = $1
+        AND id > $2
+      ORDER BY id
+      LIMIT $3;`, [status, after_id, limit]);
+    return res.rows;
+  }
+
+  async set_query_status(pks, from_status, to_status) {
+    const res = await pgExec(this.pool, `
+      UPDATE queries
+      SET
+        status = $3,
+        time_updated = NOW()
+      WHERE pk = ANY($1::uuid[])
+        AND status = $2;`, [pks, from_status, to_status]);
+    return res.rowCount;
+  }
+
   async UNSAFE_update_stale_queries(queries) {
     const sql_values = [];
     const params = [];

@@ -102,6 +102,52 @@ try {
   ok(stored_done.status === "complete" && isDeepStrictEqual(stored_done.metadata, { aras: ["ara-a"] }),
     "a complete query is not timed out");
 
+  const first_complete_pk = randomUUID();
+  const running_pk = randomUUID();
+  const error_pk = randomUUID();
+  const second_complete_pk = randomUUID();
+  const third_complete_pk = randomUUID();
+  const first_complete = await pgExec(pool,
+    "INSERT INTO queries (pk, status) VALUES ($1, 'complete') RETURNING id", [first_complete_pk]);
+  await pgExec(pool, "INSERT INTO queries (pk, status) VALUES ($1, 'running')", [running_pk]);
+  const error = await pgExec(pool,
+    "INSERT INTO queries (pk, status) VALUES ($1, 'error') RETURNING id", [error_pk]);
+  const second_complete = await pgExec(pool,
+    "INSERT INTO queries (pk, status) VALUES ($1, 'complete') RETURNING id", [second_complete_pk]);
+  const third_complete = await pgExec(pool,
+    "INSERT INTO queries (pk, status) VALUES ($1, 'complete') RETURNING id", [third_complete_pk]);
+  const first_id = first_complete.rows[0].id;
+  const second_id = second_complete.rows[0].id;
+  const third_id = third_complete.rows[0].id;
+  const error_id = error.rows[0].id;
+
+  ok(isDeepStrictEqual(await store.get_query_ids_by_status("complete", first_id - 1, 2),
+      [{ id: first_id, pk: first_complete_pk }, { id: second_id, pk: second_complete_pk }]),
+    "a page holds only queries with the given status after the given id, in id order, up to the limit");
+  ok(isDeepStrictEqual(await store.get_query_ids_by_status("complete", second_id, 2),
+      [{ id: third_id, pk: third_complete_pk }]),
+    "the next page starts after the last id of the previous page");
+  ok(isDeepStrictEqual(await store.get_query_ids_by_status("complete", third_id, 2), []),
+    "the page after the last query with the given status is empty");
+  ok(isDeepStrictEqual(await store.get_query_ids_by_status("error", first_id - 1, 2),
+      [{ id: error_id, pk: error_pk }]),
+    "a page for another status holds only the queries with that status");
+
+  const set_count = await store.set_query_status([first_complete_pk, running_pk, error_pk], "complete", "expired");
+  ok(set_count === 1,
+    "only the given query that has the status to change from is written");
+  const stored_expired = await store.retrieveQueryByPk(first_complete_pk);
+  ok(stored_expired.status === "expired" && Date.now() - stored_expired.time_updated.getTime() < 60 * 1000,
+    "a given query with the status to change from gets the new status and is marked as updated now");
+  ok(isDeepStrictEqual(
+      [(await store.retrieveQueryByPk(running_pk)).status, (await store.retrieveQueryByPk(error_pk)).status,
+       (await store.retrieveQueryByPk(second_complete_pk)).status],
+      ["running", "error", "complete"]),
+    "a given query with another status, and a query that was not given, keep their status");
+  ok(isDeepStrictEqual(await store.get_query_ids_by_status("complete", first_id - 1, 2),
+      [{ id: second_id, pk: second_complete_pk }, { id: third_id, pk: third_complete_pk }]),
+    "a query whose status was changed is no longer among the queries with the old status");
+
   let duplicate_error_code = null;
   try {
     await pgExec(pool, "INSERT INTO queries (pk) VALUES ($1)", [old_owned_pk]);
