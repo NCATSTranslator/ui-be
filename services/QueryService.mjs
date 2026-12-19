@@ -52,6 +52,10 @@ class QueryService {
     return this._queryStore.delete_unowned_queries();
   }
 
+  async time_out_queries() {
+    return this._queryStore.time_out_queries();
+  }
+
   // Query writes should normally occur due to the ARS publishing an update. Only use this function
   // in very special cases.
   async UNSAFE_update_stale_queries(queries) {

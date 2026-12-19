@@ -73,6 +73,35 @@ try {
   ok(stored_finished.status === "complete" && isDeepStrictEqual(stored_finished.metadata, { aras: ["ara-a"] }),
     "a query that finished after it was read is not overwritten");
 
+  const silent_pk = randomUUID();
+  const active_pk = randomUUID();
+  const done_pk = randomUUID();
+  await pgExec(pool,
+    "INSERT INTO queries (pk, status, time_updated, metadata) VALUES ($1, 'running', NOW() - INTERVAL '6 minutes', $2)",
+    [silent_pk, { aras: ["ara-a"] }]);
+  await pgExec(pool,
+    "INSERT INTO queries (pk, status, time_updated, metadata) VALUES ($1, 'running', NOW() - INTERVAL '4 minutes', $2)",
+    [active_pk, { aras: ["ara-a"] }]);
+  await pgExec(pool,
+    "INSERT INTO queries (pk, status, time_updated, metadata) VALUES ($1, 'complete', NOW() - INTERVAL '6 minutes', $2)",
+    [done_pk, { aras: ["ara-a"] }]);
+
+  const timeout_count = await store.time_out_queries();
+  ok(timeout_count >= 1,
+    "the timeout reports the rows it wrote");
+  const stored_silent = await store.retrieveQueryByPk(silent_pk);
+  ok(stored_silent.status === "error"
+      && isDeepStrictEqual(stored_silent.metadata, { aras: ["ara-a"], error_details: { reason: "timeout" } }),
+    "a running query that has not been updated for 5 minutes becomes an error with the reason recorded");
+  ok(Date.now() - stored_silent.time_updated.getTime() < 60 * 1000,
+    "a timed out query is marked as updated now");
+  const stored_active = await store.retrieveQueryByPk(active_pk);
+  ok(stored_active.status === "running" && isDeepStrictEqual(stored_active.metadata, { aras: ["ara-a"] }),
+    "a running query that was updated within 5 minutes is not timed out");
+  const stored_done = await store.retrieveQueryByPk(done_pk);
+  ok(stored_done.status === "complete" && isDeepStrictEqual(stored_done.metadata, { aras: ["ara-a"] }),
+    "a complete query is not timed out");
+
   let duplicate_error_code = null;
   try {
     await pgExec(pool, "INSERT INTO queries (pk) VALUES ($1)", [old_owned_pk]);

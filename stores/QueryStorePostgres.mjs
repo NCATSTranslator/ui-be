@@ -1,5 +1,6 @@
 export { QueryStorePostgres };
 import { pg, pgExec } from '../lib/postgres_preamble.mjs';
+import * as cmn from '../lib/common.mjs';
 import { Query } from '../models/Query.mjs';
 
 class QueryStorePostgres {
@@ -57,6 +58,19 @@ class QueryStorePostgres {
       DELETE FROM queries AS q
       WHERE q.time_created < NOW() - INTERVAL '30 days'
         AND NOT EXISTS (SELECT 1 FROM query_to_user AS qtu WHERE qtu.qid = q.id);`);
+    return res.rowCount;
+  }
+
+  async time_out_queries() {
+    const res = await pgExec(this.pool, `
+      UPDATE queries
+      SET
+        status = 'error',
+        time_updated = NOW(),
+        metadata = COALESCE(metadata, '{}'::jsonb)
+          || jsonb_build_object('error_details', jsonb_build_object('reason', $1::text))
+      WHERE status = 'running'
+        AND time_updated < NOW() - INTERVAL '5 minutes';`, [cmn.QUERY_ERROR_REASON.TIMEOUT]);
     return res.rowCount;
   }
 

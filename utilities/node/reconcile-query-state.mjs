@@ -51,7 +51,8 @@ async function main(translator_service, query_service) {
       update_count += await query_service.UNSAFE_update_stale_queries(updates);
     }
   }
-  return update_count;
+  const timeout_count = await query_service.time_out_queries();
+  return { update_count: update_count, timeout_count: timeout_count };
 }
 
 async function _get_ars_records(translator_service, pks) {
@@ -83,8 +84,9 @@ if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const translator_service = new TranslatorService(new ARSClient(config.ars_endpoint, config.secrets.hmac.key));
   const query_service = make_query_service(config);
   try {
-    const update_count = await main(translator_service, query_service);
+    const { update_count, timeout_count } = await main(translator_service, query_service);
     console.log(`Updated ${update_count} rows`);
+    console.log(`Timed out ${timeout_count} queries`);
   } catch (err) {
     console.error(`Error occurred: ${err}`);
     process.exitCode = 1;
