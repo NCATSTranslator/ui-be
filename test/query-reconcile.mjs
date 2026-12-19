@@ -183,22 +183,12 @@ async function test_query_the_ars_sent_no_record_for_is_left_alone() {
     ],
     ars_records: [{ pk: 'pk-2', status: 'Done', merged_list: [['mv-1', 'ara-a']] }]
   });
-  const logged = [];
-  const console_error = console.error;
-  console.error = (message) => logged.push(message);
-  let counts = null;
-  try {
-    counts = await main(translator_service, query_service);
-  } finally {
-    console.error = console_error;
-  }
+  const counts = await main(translator_service, query_service);
 
   ast.deepStrictEqual(counts, { update_count: 1, timeout_count: 0 },
     'only the query the ARS answered for must count as a change');
   ast.deepStrictEqual(calls.updates, [[{ pk: 'pk-2', status: 'complete', aras: ['ara-a'] }]],
     'a query the ARS sent no record for must not be written');
-  ast.deepStrictEqual(logged, ['ARS sent no record for pk pk-1'],
-    'a pk the ARS sent no record for must be logged');
 }
 
 async function test_stale_queries_are_asked_about_in_batches() {

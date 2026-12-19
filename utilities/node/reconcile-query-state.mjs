@@ -14,21 +14,16 @@ async function main(translator_service, query_service) {
   let update_count = 0;
   for (let i = 0; i < stale_queries.length; i += _ARS_BATCH_SIZE) {
     const batch = stale_queries.slice(i, i + _ARS_BATCH_SIZE);
-    const records = await _get_ars_records(translator_service, batch.map(query => query.pk));
+    const [_, ars_records] = await translator_service.get_notification_statuses(batch.map(query => query.pk));
+    const records = new Map(ars_records.map(record => [record.pk, record]));
     const updates = [];
     for (const query of batch) {
       const record = records.get(query.pk);
       if (record === undefined) {
-        console.error(`ARS sent no record for pk ${query.pk}`);
         continue;
       }
       const status = _ars_status_to_query_status(record.status);
-      if (status === cmn.QUERY_STATUS.LOST) {
-        console.error(`ARS has no record of pk ${query.pk}`);
-        continue;
-      }
-      if (status === cmn.QUERY_STATUS.UNKNOWN) {
-        console.error(`ARS sent an unknown status for pk ${query.pk}: ${record.status}`);
+      if (status === cmn.QUERY_STATUS.LOST || status === cmn.QUERY_STATUS.UNKNOWN) {
         continue;
       }
       const ars_aras = record.merged_list === null ? [] : merged_versions_to_aras(record.merged_list);
@@ -55,20 +50,6 @@ async function main(translator_service, query_service) {
   return { update_count: update_count, timeout_count: timeout_count };
 }
 
-async function _get_ars_records(translator_service, pks) {
-  const [_, ars_records] = await translator_service.get_notification_statuses(pks);
-  const requested = new Set(pks);
-  const records_by_pk = new Map();
-  for (const record of ars_records) {
-    if (!requested.has(record.pk)) {
-      console.error(`ARS sent a record with an unrequested pk: ${record.pk}`);
-      continue;
-    }
-    records_by_pk.set(record.pk, record);
-  }
-  return records_by_pk;
-}
-
 function _ars_status_to_query_status(ars_status) {
   switch(ars_status) {
     case "Done": return cmn.QUERY_STATUS.COMPLETE;
@@ -85,8 +66,12 @@ if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const query_service = make_query_service(config);
   try {
     const { update_count, timeout_count } = await main(translator_service, query_service);
-    console.log(`Updated ${update_count} rows`);
-    console.log(`Timed out ${timeout_count} queries`);
+    if (update_count > 0) {
+      console.log(`Updated ${update_count} rows`);
+    }
+    if (timeout_count > 0) {
+      console.log(`Timed out ${timeout_count} queries`);
+    }
   } catch (err) {
     console.error(`Error occurred: ${err}`);
     process.exitCode = 1;
