@@ -48,6 +48,13 @@
         },
         "description": "Map of clinical trial IDs to trial objects"
       },
+      "drug_labels": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "./summary.json#/DrugLabel"
+        },
+        "description": "Map of drug label IDs to drug label objects. A drug label is a DailyMed drug label reported by the Drug Approvals KP. These IDs are listed under drug_labels and not under publications"
+      },
       "tags": {
         "type": "object",
         "additionalProperties": {
@@ -74,6 +81,7 @@
       "edges",
       "publications",
       "trials",
+      "drug_labels",
       "tags",
       "errors"
     ],
@@ -380,6 +388,10 @@
                 "$ref": "./summary.json#/SupportingText",
                 "nullable": true,
                 "description": "Supporting text data extracted from the publication"
+              },
+              "infores": {
+                "type": "string",
+                "description": "Infores ID of the source that reported the publication"
               }
             }
           }
@@ -392,6 +404,27 @@
           "type": "string"
         },
         "description": "Array of clinical trial IDs"
+      },
+      "drug_labels": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Drug label ID"
+            },
+            "infores": {
+              "type": "string",
+              "description": "Infores ID of the source that reported the drug label"
+            }
+          },
+          "required": [
+            "id",
+            "infores"
+          ]
+        },
+        "description": "Drug labels supporting this edge. There is one entry per source that reported the label, so the same ID can appear more than once"
       },
       "tags": {
         "type": "object",
@@ -427,6 +460,7 @@
       "provenance",
       "publications",
       "trials",
+      "drug_labels",
       "tags",
       "signature"
     ]
@@ -507,6 +541,26 @@
     "required": [
       "id",
       "url"
+    ]
+  },
+  "DrugLabel": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "URL to the drug label on DailyMed"
+      },
+      "infores": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Infores IDs of every source that reported the drug label"
+      }
+    },
+    "required": [
+      "url",
+      "infores"
     ]
   },
   "TagDescription": {

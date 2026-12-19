@@ -1,4 +1,4 @@
-export { Query, QueryMetadata, gen_user_query, QUERY_REQUEST_MAX_BYTES };
+export { Query, QueryMetadata, gen_user_query, QUERY_REQUEST_MAX_BYTES, _approximate_count };
 
 import * as cmn from '../lib/common.mjs';
 
@@ -133,10 +133,21 @@ function gen_user_query(uq_data) {
     aras: aras,
     query: uq_data.data.description,
     title: uq_data.data.title ?? null,
-    statistics: uq_data.metadata?.stats ?? new QueryStatistics(),
+    statistics: {
+      result_count: _approximate_count(uq_data.metadata?.stats?.result_count),
+      aux_graph_count: _approximate_count(uq_data.metadata?.stats?.aux_graph_count)
+    },
     time_viewed: uq_data.data.last_seen ?? null,
     time_created: uq_data.time_created,
     time_updated: uq_data.time_updated,
     deleted: uq_data.deleted
   });
+}
+
+function _approximate_count(count) {
+  if (cmn.is_missing(count)) return null;
+  if (count === 0) return 'No Results';
+  if (count < 10) return '1+';
+  if (count < 50) return '10+';
+  return `${Math.floor(count / 50) * 50}+`;
 }

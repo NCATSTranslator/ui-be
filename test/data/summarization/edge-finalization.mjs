@@ -43,6 +43,7 @@ function _test_finalize_edges() {
             },
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "tags": {}
           }), {
             "supporting_text": { "PMID:1": { "text": "t", "subject": [1, 2], "object": [3, 4] } },
@@ -78,6 +79,7 @@ function _test_finalize_edges() {
             },
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": ["NCT01"],
+            "drug_labels": [],
             "source_time": null,
             "tags": {
               "e/ev/publications": { "id": "e/ev/publications", "description": { "name": "Publications", "description": "" } },
@@ -102,10 +104,99 @@ function _test_finalize_edges() {
             "url": "https://clinicaltrials.gov/ct2/show/NCT01"
           }
         },
+        "drug_labels": {},
         "provenance": {
           "infores:gtopdb": {
             "name": "Guide to Pharmacology Database",
             "wiki": "https://github.com/NCATSTranslator/Translator-All/wiki/GtoPdb",
+            "url": null,
+            "knowledge_level": "trusted"
+          }
+        },
+        "errors": {}
+      },
+      post: _to_raw_output
+    },
+    "collects-drug-labels": {
+      "args": [
+        {
+          "e1": Object.assign(SummaryEdge.from_object({
+            "id": "e1",
+            "aras": ["infores:ara1"],
+            "is_root": true,
+            "knowledge_level": null,
+            "description": null,
+            "subject": "nb1",
+            "object": "nb2",
+            "predicate": "treats",
+            "predicate_url": null,
+            "predicate_rank": null,
+            "provenance": [{ "infores": "infores:multiomics-drugapprovals", "records": [] }],
+            "publications": {},
+            "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
+            "trials": [],
+            "drug_labels": [
+              { "id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:multiomics-drugapprovals" },
+              { "id": "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345", "infores": "infores:multiomics-drugapprovals" },
+              { "id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:multiomics-drugapprovals" },
+              { "id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:dailymed" }
+            ],
+            "tags": {}
+          }), {
+            "supporting_text": {},
+            "supporting_trials": {},
+            "qualifiers": null
+          })
+        },
+        {},
+        "q1"
+      ],
+      "expected": {
+        "edges": {
+          "e1": {
+            "id": "e1",
+            "aras": ["infores:ara1"],
+            "is_root": true,
+            "knowledge_level": "trusted",
+            "description": "*",
+            "subject": "nb1",
+            "object": "nb2",
+            "predicate": "treats",
+            "predicate_url": "https://biolink.github.io/biolink-model/treats/",
+            "predicate_rank": 3,
+            "provenance": [{ "infores": "infores:multiomics-drugapprovals", "records": [] }],
+            "publications": {},
+            "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
+            "trials": [],
+            "drug_labels": [
+              { "id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:multiomics-drugapprovals" },
+              { "id": "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345", "infores": "infores:multiomics-drugapprovals" },
+              { "id": "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab", "infores": "infores:dailymed" }
+            ],
+            "source_time": null,
+            "tags": {
+              "e/ev/other": { "id": "e/ev/other", "description": { "name": "Other", "description": "" } },
+              "e/q/q1": { "id": "e/q/q1", "description": { "name": "q1", "description": "" } },
+              "e/pred/treats": { "id": "e/pred/treats", "description": { "name": "treats", "description": "" } }
+            }
+          }
+        },
+        "publications": {},
+        "trials": {},
+        "drug_labels": {
+          "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab": {
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab",
+            "infores": ["infores:multiomics-drugapprovals", "infores:dailymed"]
+          },
+          "dailymed:0b3f2a61-7c1d-4e58-9a44-abcdef012345": {
+            "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0b3f2a61-7c1d-4e58-9a44-abcdef012345",
+            "infores": ["infores:multiomics-drugapprovals"]
+          }
+        },
+        "provenance": {
+          "infores:multiomics-drugapprovals": {
+            "name": "Multiomics Drug Approvals KP API",
+            "wiki": "https://github.com/NCATSTranslator/Translator-All/wiki/Multiomics-Drug-Approvals-KP",
             "url": null,
             "knowledge_level": "trusted"
           }
@@ -132,6 +223,7 @@ function _test_finalize_edges() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": "e1-inv", "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "tags": {}
           }), {
             "supporting_text": {},
@@ -159,6 +251,7 @@ function _test_finalize_edges() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": "e1-inv", "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "source_time": null,
             "tags": {
               "e/ev/other": { "id": "e/ev/other", "description": { "name": "Other", "description": "" } },
@@ -169,6 +262,7 @@ function _test_finalize_edges() {
         },
         "publications": {},
         "trials": {},
+        "drug_labels": {},
         "provenance": {
           "infores:gtopdb": {
             "name": "Guide to Pharmacology Database",
@@ -199,6 +293,7 @@ function _test_finalize_edges() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "tags": {}
           })
         },
@@ -209,6 +304,7 @@ function _test_finalize_edges() {
         "edges": {},
         "publications": {},
         "trials": {},
+        "drug_labels": {},
         "provenance": {},
         "errors": { "infores:ara1": ["rule failed", "No provenance for edge: nb1-treats-nb2"] }
       },
@@ -232,6 +328,7 @@ function _test_finalize_edges() {
             "publications": {},
             "metadata": { "edge_bindings": ["eb1"], "inverted_id": null, "is_root": true },
             "trials": [],
+            "drug_labels": [],
             "tags": {}
           }), {
             "supporting_text": {},
@@ -246,6 +343,7 @@ function _test_finalize_edges() {
         "edges": {},
         "publications": {},
         "trials": {},
+        "drug_labels": {},
         "provenance": {},
         "errors": { "unknown": ["Found invalid infores: infores:not-real on edge nb1-treats-nb2"] }
       },

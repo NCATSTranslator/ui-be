@@ -22,6 +22,7 @@ function _test_Summary() {
           "nodes": {},
           "edges": {},
           "trials": {},
+          "drug_labels": {},
           "provenance": {},
           "tags": {},
           "errors": {},
@@ -52,6 +53,34 @@ function _test_Summary() {
               "type": "PMID",
               "url": "https://www.ncbi.nlm.nih.gov/pubmed/1",
               "infores": ["infores:gtopdb", "infores:arax"]
+            }
+          }
+        }
+      ]
+    },
+    "records-drug-labels": {
+      "class_constructor": {
+        "args": [
+          { "qid": "q1", "aras": [], "timestamp": null },
+          [],
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab": {
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "get": "drug_labels",
+          "expected": {
+            "dailymed:e1ada3ec-c2c0-4f43-9b4b-1234567890ab": {
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1ada3ec-c2c0-4f43-9b4b-1234567890ab"
             }
           }
         }

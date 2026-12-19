@@ -358,6 +358,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           }
         }
@@ -407,6 +408,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           },
           "59de6b3a": {
@@ -430,6 +432,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           }
         }
@@ -508,6 +511,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           },
           "18dacd2a": {
@@ -531,6 +535,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           },
           "cef6f110": {
@@ -554,6 +559,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           },
           "24b56ec2": {
@@ -577,6 +583,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           },
           "0dd6dbc7": {
@@ -600,6 +607,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           },
           "aec9727e": {
@@ -623,6 +631,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           },
           "6fe7cd1a": {
@@ -646,6 +655,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           }
         }
@@ -695,6 +705,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           },
           "59de6b3a": {
@@ -718,6 +729,7 @@ async function _test_summary_analysis_to_summary_paths_and_edges() {
               "is_root": true
             },
             "trials": [],
+            "drug_labels": [],
             "source_time": null
           }
         }

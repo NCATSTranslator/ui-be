@@ -151,6 +151,61 @@ function _test_client_request_to_trapi_query() {
         }
       }
     },
+    "gene--increased_by-->chemical_trapi_1_6": {
+      config_loader: () => load_trapi({
+        "query_subject_key": "sn",
+        "query_object_key": "on",
+        "query_version": "1.6"
+      }),
+      "args": [
+        {
+          "type": "gene",
+          "curie": "CHEBI:123",
+          "direction": "increased"
+        }
+      ],
+      "expected": {
+        "message": {
+          "query_graph": {
+            "nodes": {
+              "sn": {
+                "ids": ["CHEBI:123"],
+                "categories": ["biolink:ChemicalEntity"]
+              },
+              "on": {
+                "categories": ["biolink:Gene"]
+              }
+            },
+            "edges": {
+              "*": {
+                "subject": "sn",
+                "object": "on",
+                "knowledge_type": "inferred",
+                "predicates": ["biolink:affects"],
+                "qualifier_constraints": [
+                  {
+                    "qualifier_set": [
+                      {
+                        "qualifier_type_id": "biolink:qualified_predicate",
+                        "qualifier_value": "biolink:causes"
+                      },
+                      {
+                        "qualifier_type_id": "biolink:object_aspect_qualifier",
+                        "qualifier_value": "activity_or_abundance"
+                      },
+                      {
+                        "qualifier_type_id": "biolink:object_direction_qualifier",
+                        "qualifier_value": "increased"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "gene--decreased_by-->chemical": {
       config_loader: () => load_trapi(_test_config),
       "args": [
@@ -351,6 +406,54 @@ function _test_client_request_to_trapi_query() {
                 "constraints": [
                   {
                     "required_intermediate_categories": ["biolink:Gene"]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "chemicals--related_to-->genes--related_to-->diseases_trapi_1_6": {
+      config_loader: () => load_trapi({
+        "query_subject_key": "sn",
+        "query_object_key": "on",
+        "query_version": "1.6"
+      }),
+      "args": [
+        {
+          "type": "pathfinder",
+          "subject": {
+            "id": "CHEBI:31690",
+            "category": "biolink:ChemicalEntity"
+          },
+          "object": {
+            "id": "MONDO:0004784",
+            "category": "biolink:Disease"
+          },
+          "constraint": "biolink:Gene"
+        }
+      ],
+      "expected": {
+        "message": {
+          "query_graph": {
+            "nodes": {
+              "sn": {
+                "ids": ["CHEBI:31690"],
+                "categories": ["biolink:ChemicalEntity"]
+              },
+              "on": {
+                "ids": ["MONDO:0004784"],
+                "categories": ["biolink:Disease"]
+              }
+            },
+            "paths": {
+              "*0": {
+                "subject": "sn",
+                "object": "on",
+                "constraints": [
+                  {
+                    "intermediate_categories": ["biolink:Gene"]
                   }
                 ]
               }
@@ -2183,6 +2286,36 @@ function _test_get_primary_source() {
           "https://automat.renci.org/gtopdb/record/2"
         ]
       }
+    },
+    "aliased_primary_source": {
+      "args": [
+        {
+          "sources": [
+            {
+              "resource_id": "infores:geneticskp",
+              "resource_role": "primary_knowledge_source"
+            },
+            {
+              "resource_id": "infores:arax",
+              "resource_role": "aggregator_knowledge_source",
+              "upstream_resource_ids": [
+                "infores:geneticskp"
+              ]
+            },
+            {
+              "resource_id": "infores:shepherd-arax",
+              "resource_role": "aggregator_knowledge_source",
+              "upstream_resource_ids": [
+                "infores:arax"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "infores": "infores:genetics-data-provider",
+        "records": []
+      }
     }
   });
 }
@@ -3926,7 +4059,8 @@ function _test_AttributeIterator() {
 
 const _test_config = {
   "query_subject_key": "sn",
-  "query_object_key":  "on"
+  "query_object_key":  "on",
+  "query_version": "2.0"
 };
 
 function _test_Query() {
@@ -4262,6 +4396,7 @@ function _test_QEdge() {
       ]
     },
     "with_constraints": {
+      "config_loader": () => load_trapi(_test_config),
       "class_constructor": {
         "args": [_qnode_sn_chemical(), _qnode_on_gene(), "affects", [_qualifier_set_increased()]],
         "expected": {
@@ -4299,7 +4434,59 @@ function _test_QEdge() {
         }
       ]
     },
+    "with_constraints_trapi_1_6": {
+      "config_loader": () => load_trapi({
+        "query_subject_key": "sn",
+        "query_object_key": "on",
+        "query_version": "1.6"
+      }),
+      "class_constructor": {
+        "args": [
+          { "binding": "sn", "categories": ["biolink:ChemicalEntity"] },
+          { "binding": "on", "ids": ["NCBIGene:123"], "categories": ["biolink:Gene"] },
+          "affects",
+          [
+            {
+              "biolink:qualified_predicate": "biolink:causes",
+              "biolink:object_aspect_qualifier": "activity_or_abundance",
+              "biolink:object_direction_qualifier": "increased"
+            }
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "method": "to_trapi",
+          "args": [],
+          "expected": {
+            "subject": "sn",
+            "object": "on",
+            "predicates": ["biolink:affects"],
+            "qualifier_constraints": [
+              {
+                "qualifier_set": [
+                  {
+                    "qualifier_type_id": "biolink:qualified_predicate",
+                    "qualifier_value": "biolink:causes"
+                  },
+                  {
+                    "qualifier_type_id": "biolink:object_aspect_qualifier",
+                    "qualifier_value": "activity_or_abundance"
+                  },
+                  {
+                    "qualifier_type_id": "biolink:object_direction_qualifier",
+                    "qualifier_value": "increased"
+                  }
+                ]
+              }
+            ],
+            "knowledge_type": "inferred"
+          }
+        }
+      ]
+    },
     "set_constraints_after_construction": {
+      "config_loader": () => load_trapi(_test_config),
       "class_constructor": {
         "args": [_qnode_sn_chemical(), _qnode_on_gene(), "affects"]
       },
@@ -4545,6 +4732,7 @@ function _test_QEdge() {
 function _test_QPath() {
   return test.make_class_test({
     "with_constraint": {
+      "config_loader": () => load_trapi(_test_config),
       "class_constructor": {
         "args": ["p0", "sn", "on", "biolink:Gene"],
         "expected": {
@@ -4562,6 +4750,27 @@ function _test_QPath() {
             "subject": "sn",
             "object": "on",
             "constraints": [{ "required_intermediate_categories": ["biolink:Gene"] }]
+          }
+        }
+      ]
+    },
+    "with_constraint_trapi_1_6": {
+      "config_loader": () => load_trapi({
+        "query_subject_key": "sn",
+        "query_object_key": "on",
+        "query_version": "1.6"
+      }),
+      "class_constructor": {
+        "args": ["p0", "sn", "on", "biolink:Gene"]
+      },
+      "steps": [
+        {
+          "method": "to_trapi",
+          "args": [],
+          "expected": {
+            "subject": "sn",
+            "object": "on",
+            "constraints": [{ "intermediate_categories": ["biolink:Gene"] }]
           }
         }
       ]
