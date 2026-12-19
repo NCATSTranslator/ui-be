@@ -1,19 +1,14 @@
 export { main };
 
-import { realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import * as cmn from "../../lib/common.mjs";
-import { ARSClient, merged_versions_to_aras } from "../../lib/ARSClient.mjs";
-import { TranslatorService } from "../../services/TranslatorService.mjs";
-import { load_config, make_query_service } from "./cron-common.mjs";
-
-const _ARS_BATCH_SIZE = 200;
+import { ars_status_to_query_status, merged_versions_to_aras } from "../../lib/ARSClient.mjs";
+import { ARS_BATCH_SIZE, is_main, load_config, make_query_service, make_translator_service } from "./cron-common.mjs";
 
 async function main(translator_service, query_service) {
   const stale_queries = await query_service.get_stale_queries();
   let update_count = 0;
-  for (let i = 0; i < stale_queries.length; i += _ARS_BATCH_SIZE) {
-    const batch = stale_queries.slice(i, i + _ARS_BATCH_SIZE);
+  for (let i = 0; i < stale_queries.length; i += ARS_BATCH_SIZE) {
+    const batch = stale_queries.slice(i, i + ARS_BATCH_SIZE);
     const [_, ars_records] = await translator_service.get_notification_statuses(batch.map(query => query.pk));
     const records = new Map(ars_records.map(record => [record.pk, record]));
     const updates = [];
@@ -22,7 +17,7 @@ async function main(translator_service, query_service) {
       if (record === undefined) {
         continue;
       }
-      const status = _ars_status_to_query_status(record.status);
+      const status = ars_status_to_query_status(record.status);
       if (status === cmn.QUERY_STATUS.EXPIRED || status === cmn.QUERY_STATUS.UNKNOWN) {
         continue;
       }
@@ -50,19 +45,9 @@ async function main(translator_service, query_service) {
   return { update_count: update_count, timeout_count: timeout_count };
 }
 
-function _ars_status_to_query_status(ars_status) {
-  switch(ars_status) {
-    case "Done": return cmn.QUERY_STATUS.COMPLETE;
-    case "Running": return cmn.QUERY_STATUS.RUNNING;
-    case "Error": return cmn.QUERY_STATUS.ERROR;
-    case null: return cmn.QUERY_STATUS.EXPIRED;
-    default: return cmn.QUERY_STATUS.UNKNOWN;
-  }
-}
-
-if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (is_main(import.meta.url)) {
   const config = await load_config();
-  const translator_service = new TranslatorService(new ARSClient(config.ars_endpoint, config.secrets.hmac.key));
+  const translator_service = make_translator_service(config);
   const query_service = make_query_service(config);
   try {
     const { update_count, timeout_count } = await main(translator_service, query_service);
