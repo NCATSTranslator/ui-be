@@ -15,11 +15,11 @@ function is_main(module_url) {
   return realpathSync(process.argv[1]) === fileURLToPath(module_url);
 }
 
-async function load_config() {
-  if (process.argv.length < 3 || process.argv.length > 4) {
-    throw new Error(`Unsupported number of args (${process.argv.length}) at startup. Exiting.`);
+async function load_config(file_args = process.argv.slice(2)) {
+  if (file_args.length < 1 || file_args.length > 2) {
+    throw new Error(`Unsupported number of config file args (${file_args.length}) at startup. Exiting.`);
   }
-  const [config_file, override_file = null] = process.argv.slice(2);
+  const [config_file, override_file = null] = file_args;
   return bootstrapConfig(config_file, override_file);
 }
 

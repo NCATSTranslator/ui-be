@@ -1,10 +1,11 @@
-export { main };
+export { main, _parse_max_expired_percent };
 
+import { parseArgs } from "node:util";
 import * as cmn from "../../lib/common.mjs";
 import { ars_status_to_query_status } from "../../lib/ARSClient.mjs";
 import { ARS_BATCH_SIZE, is_main, load_config, make_query_service, make_translator_service } from "./cron-common.mjs";
 
-const _MAX_EXPIRED_PERCENT = 50;
+const _DEFAULT_MAX_EXPIRED_PERCENT = "50";
 const _MIN_ANSWERED_COUNT = 10;
 
 async function main(translator_service, query_service, max_expired_percent) {
@@ -41,12 +42,25 @@ async function main(translator_service, query_service, max_expired_percent) {
   return query_service.set_query_status(expired_pks, cmn.QUERY_STATUS.COMPLETE, cmn.QUERY_STATUS.EXPIRED);
 }
 
+function _parse_max_expired_percent(text) {
+  const percent = Number(text);
+  if (text.trim() === "" || !(percent >= 0 && percent <= 100)) {
+    throw new Error(`--max-expired-percent must be a number from 0 to 100, but got: ${text}`);
+  }
+  return percent;
+}
+
 if (is_main(import.meta.url)) {
-  const config = await load_config();
+  const { values: options, positionals: file_args } = parseArgs({
+    options: { "max-expired-percent": { type: "string", default: _DEFAULT_MAX_EXPIRED_PERCENT } },
+    allowPositionals: true
+  });
+  const max_expired_percent = _parse_max_expired_percent(options["max-expired-percent"]);
+  const config = await load_config(file_args);
   const translator_service = make_translator_service(config);
   const query_service = make_query_service(config);
   try {
-    const expire_count = await main(translator_service, query_service, _MAX_EXPIRED_PERCENT);
+    const expire_count = await main(translator_service, query_service, max_expired_percent);
     console.log(`Expired ${expire_count} queries`);
   } catch (err) {
     console.error(`Error occurred: ${err}`);

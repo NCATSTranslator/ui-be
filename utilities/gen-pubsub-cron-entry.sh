@@ -12,4 +12,5 @@ job() {
 {
   job "*/5 * * * *" reconcile-query-state
   job "17 3 * * *" purge-unowned-queries
+  job "57 3 * * *" expire-queries
 } > "$cron_file"

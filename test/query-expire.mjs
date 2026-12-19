@@ -1,7 +1,7 @@
 export { test_query_expire }
 
 import * as ast from 'node:assert';
-import { main } from '../utilities/node/expire-queries.mjs';
+import { main, _parse_max_expired_percent } from '../utilities/node/expire-queries.mjs';
 
 const _UNUSED_HTTP_META = null;
 
@@ -206,6 +206,28 @@ async function test_run_is_not_refused_when_fewer_than_10_queries_were_answered(
   }], 'a run below the minimum number of answers must expire the queries the ARS has no record of');
 }
 
+function test_max_expired_percent_must_be_a_number_from_0_to_100() {
+  ast.strictEqual(_parse_max_expired_percent('0'), 0, 'a limit of 0 must be accepted');
+  ast.strictEqual(_parse_max_expired_percent('50'), 50, 'a whole number limit must be accepted');
+  ast.strictEqual(_parse_max_expired_percent('12.5'), 12.5, 'a fractional limit must be accepted');
+  ast.strictEqual(_parse_max_expired_percent('100'), 100, 'a limit of 100 must be accepted');
+  ast.throws(() => _parse_max_expired_percent('101'),
+    { message: '--max-expired-percent must be a number from 0 to 100, but got: 101' },
+    'a limit over 100 must be rejected');
+  ast.throws(() => _parse_max_expired_percent('-1'),
+    { message: '--max-expired-percent must be a number from 0 to 100, but got: -1' },
+    'a negative limit must be rejected');
+  ast.throws(() => _parse_max_expired_percent('50%'),
+    { message: '--max-expired-percent must be a number from 0 to 100, but got: 50%' },
+    'a limit with a percent sign must be rejected');
+  ast.throws(() => _parse_max_expired_percent('half'),
+    { message: '--max-expired-percent must be a number from 0 to 100, but got: half' },
+    'a limit that is not a number must be rejected');
+  ast.throws(() => _parse_max_expired_percent(''),
+    { message: '--max-expired-percent must be a number from 0 to 100, but got: ' },
+    'an empty limit must be rejected');
+}
+
 async function test_query_expire() {
   await test_no_complete_queries_skips_the_ars();
   await test_query_the_ars_has_no_record_of_is_expired();
@@ -215,4 +237,5 @@ async function test_query_expire() {
   await test_run_is_allowed_when_exactly_the_limit_are_expired();
   await test_run_is_never_refused_at_a_limit_of_100_percent();
   await test_run_is_not_refused_when_fewer_than_10_queries_were_answered();
+  test_max_expired_percent_must_be_a_number_from_0_to_100();
 }
