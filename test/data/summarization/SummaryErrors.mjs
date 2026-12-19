@@ -5,6 +5,10 @@ import * as test from "#test/lib/common.mjs";
 const suite = {
   tests: {
     SummaryErrors: _test_SummaryErrors()
+  },
+  skip: {
+    DROPPED: true,
+    REASON: true
   }
 };
 

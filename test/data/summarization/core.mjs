@@ -3,6 +3,7 @@ export { suite }
 import * as test from "#test/lib/common.mjs";
 import * as bl from "#lib/biolink-model.mjs";
 import { SummaryPath } from "#lib/summarization/SummaryPath.mjs";
+import { SummaryErrors } from "#lib/summarization/SummaryErrors.mjs";
 import { biolink_config } from "#test/data/summarization/kgraphs.mjs";
 
 await bl.load_biolink(biolink_config());
@@ -59,7 +60,7 @@ function _test_merge_fragments() {
               ]
             },
             "scores": { "nb1": [{ "normalized_score": 0.5 }] },
-            "errors": {}
+            "errors": []
           },
           {
             "agents": ["infores:ara2"],
@@ -101,12 +102,47 @@ function _test_merge_fragments() {
               ]
             },
             "scores": { "nb1": [{ "normalized_score": 0.7 }] },
-            "errors": { "infores:ara2": ["analysis failed"] }
+            "errors": [
+              {
+                "dropped": "analysis",
+                "reason": "edge_not_in_knowledge_graph",
+                "agent": "infores:ara2",
+                "item": { "result_node": "nb1", "edge": "eb7" }
+              },
+              {
+                "dropped": "analysis",
+                "reason": "edge_not_in_knowledge_graph",
+                "agent": "infores:ara2",
+                "item": { "result_node": "nb1", "edge": "eb7" }
+              },
+              {
+                "dropped": "analysis",
+                "reason": "aux_graph_not_in_message",
+                "agent": "infores:ara2",
+                "item": { "result_node": "nb1", "aux_graph": "ax4" }
+              }
+            ]
+          },
+          {
+            "agents": ["infores:ara3"],
+            "paths": [],
+            "nodes": [],
+            "edges": { "base": {}, "updates": [] },
+            "scores": {},
+            "errors": [
+              {
+                "dropped": "analysis",
+                "reason": "edge_not_in_knowledge_graph",
+                "agent": "infores:ara3",
+                "item": { "result_node": "nb5", "edge": "eb9" }
+              }
+            ]
           }
         ],
         1,
-        { "infores:ara1": ["rule failed"] }
+        new SummaryErrors(true)
       ],
+      "post": ({ actual }) => ({ ...actual, "errors": actual.errors.to_obj() }),
       "expected": {
         "results": [
           { "paths": ["1cf60ec6", "0ac80c4a"] }
@@ -170,7 +206,29 @@ function _test_merge_fragments() {
           }
         },
         "scores": { "nb1": [{ "normalized_score": 0.5 }, { "normalized_score": 0.7 }] },
-        "errors": { "infores:ara1": ["rule failed"], "infores:ara2": ["analysis failed"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_not_in_knowledge_graph",
+            "agent": "infores:ara2",
+            "count": 2,
+            "items": [{ "result_node": "nb1", "edge": "eb7" }]
+          },
+          {
+            "dropped": "analysis",
+            "reason": "aux_graph_not_in_message",
+            "agent": "infores:ara2",
+            "count": 1,
+            "items": [{ "result_node": "nb1", "aux_graph": "ax4" }]
+          },
+          {
+            "dropped": "analysis",
+            "reason": "edge_not_in_knowledge_graph",
+            "agent": "infores:ara3",
+            "count": 1,
+            "items": [{ "result_node": "nb5", "edge": "eb9" }]
+          }
+        ]
       }
     },
     "pathfinder-groups-results-by-sorted-metapath": {
@@ -198,12 +256,13 @@ function _test_merge_fragments() {
             ],
             "edges": { "base": {}, "updates": [] },
             "scores": {},
-            "errors": {}
+            "errors": []
           }
         ],
         3,
-        {}
+        new SummaryErrors(true)
       ],
+      "post": ({ actual }) => ({ ...actual, "errors": actual.errors.to_obj() }),
       "expected": {
         "results": [
           { "paths": ["1cf60ec6", "382e3f90"] }
@@ -259,7 +318,7 @@ function _test_merge_fragments() {
         },
         "edges": {},
         "scores": {},
-        "errors": {}
+        "errors": []
       }
     }
   });

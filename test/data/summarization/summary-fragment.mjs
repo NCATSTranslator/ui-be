@@ -56,6 +56,13 @@ function _predicate_and_context_rules(kedge, context) {
   return [kedge.predicate, context.agent, context.infores, context.knowledge_level];
 }
 
+function _throwing_kedge_rules(kedge, context) {
+  throw Object.assign(new RangeError("rule exploded"), {
+    "stack": "RangeError: rule exploded\n"
+      + "    at some_rule (file:///srv/lib/summarization/property-rules.mjs:42:7)"
+  });
+}
+
 function _error_recording_knode_rules(knode, context) {
   const agent_errors = context.errors[context.agent] ?? (context.errors[context.agent] = []);
   agent_errors.push(knode.name);
@@ -165,7 +172,7 @@ function _test_answers_to_summary_fragments() {
               "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
             },
             "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-            "errors": {}
+            "errors": []
           },
           {
             "agents": ["infores:ara1"],
@@ -179,7 +186,7 @@ function _test_answers_to_summary_fragments() {
               "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
             },
             "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-            "errors": {}
+            "errors": []
           }
         ],
         { "infores:ara1": ["node 1", "node 2", "node 1", "node 2"] }
@@ -302,7 +309,7 @@ function _test_answer_to_fragments() {
       ],
       "expected": trapi._MissingKnowledgeGraphError
     },
-    "error-only-result-is-dropped": {
+    "error-only-result-is-kept": {
       "args": [
         {
           "message": {
@@ -342,7 +349,23 @@ function _test_answer_to_fragments() {
         },
         {}
       ],
-      "expected": []
+      "expected": [
+        {
+          "agents": ["unknown"],
+          "paths": [],
+          "nodes": [],
+          "edges": { "base": {}, "updates": [] },
+          "scores": {},
+          "errors": [
+            {
+              "dropped": "analysis",
+              "reason": "analysis_has_no_resource_id",
+              "agent": "unknown",
+              "item": { "result_node": "nb1" }
+            }
+          ]
+        }
+      ]
     }
   });
 }
@@ -386,7 +409,7 @@ function _test_result_to_fragment() {
           "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
         },
         "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-        "errors": {}
+        "errors": []
       }
     },
     "multiple-analyses-are-merged": {
@@ -430,7 +453,7 @@ function _test_result_to_fragment() {
           ]
         },
         "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-        "errors": {}
+        "errors": []
       }
     },
     "multiple-pathfinder-analyses-are-merged": {
@@ -480,7 +503,7 @@ function _test_result_to_fragment() {
           ]
         },
         "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-        "errors": {}
+        "errors": []
       }
     },
     "error-analysis-gets-no-score": {
@@ -512,7 +535,14 @@ function _test_result_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "unknown": ["Expected analysis to have resource_id"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_has_no_resource_id",
+            "agent": "unknown",
+            "item": { "result_node": "nb1" }
+          }
+        ]
       }
     },
     "missing-start-binding": {
@@ -544,7 +574,14 @@ function _test_result_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "unknown": ['Node binding not found for "sn"'] }
+        "errors": [
+          {
+            "dropped": "result",
+            "reason": "node_binding_missing",
+            "agent": "unknown",
+            "item": { "exception": 'Node binding not found for "sn"' }
+          }
+        ]
       }
     },
     "missing-analyses": {
@@ -571,7 +608,7 @@ function _test_result_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": {}
+        "errors": []
       }
     }
   });
@@ -608,7 +645,7 @@ function _test_analysis_to_fragment() {
           "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
         },
         "scores": {},
-        "errors": {}
+        "errors": []
       }
     },
     "missing-resource-id": {
@@ -633,7 +670,14 @@ function _test_analysis_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "unknown": ["Expected analysis to have resource_id"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_has_no_resource_id",
+            "agent": "unknown",
+            "item": { "result_node": "nb1" }
+          }
+        ]
       }
     },
     "edge-binding-not-found": {
@@ -658,7 +702,14 @@ function _test_analysis_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ['Edge binding not found for "eb-missing"'] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_not_in_knowledge_graph",
+            "agent": "infores:ara1",
+            "item": { "result_node": "nb1", "edge": "eb-missing" }
+          }
+        ]
       }
     },
     "summary-analysis-construction-failed": {
@@ -683,7 +734,14 @@ function _test_analysis_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ["Summary analysis construction failed"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_construction_failed",
+            "agent": "infores:ara1",
+            "item": { "result_node": "nb1" }
+          }
+        ]
       }
     },
     "missing-support-paths": {
@@ -708,13 +766,20 @@ function _test_analysis_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ["Support graph ax1 bound to edge eb1 produced no paths"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "support_graph_produced_no_paths",
+            "agent": "infores:ara1",
+            "item": { "result_node": "nb1", "aux_graph": "ax1", "edge": "eb1" }
+          }
+        ]
       }
     },
-    "unknown-error": {
+    "aux-graph-not-in-message": {
       "args": [
         { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
-        simple_kgraph(),
+        dead_support_kgraph(),
         {},
         "nb1",
         ["nb2"],
@@ -733,7 +798,82 @@ function _test_analysis_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ["Unknown error while building Analysis Graph"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "aux_graph_not_in_message",
+            "agent": "infores:ara1",
+            "item": { "result_node": "nb1", "aux_graph": "ax1" }
+          }
+        ]
+      }
+    },
+    "edge-source-has-unknown-infores": {
+      "args": [
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb3"] } } },
+        sourced_kgraph(),
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        {},
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:ara1"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_source_has_unknown_infores",
+            "agent": "infores:ara1",
+            "item": { "result_node": "nb1", "infores": "infores:not-a-real-source" }
+          }
+        ]
+      }
+    },
+    "unexpected-exception": {
+      "args": [
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        sourced_kgraph(),
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _throwing_kedge_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        {},
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:ara1"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "unexpected_exception",
+            "agent": "infores:ara1",
+            "item": {
+              "result_node": "nb1",
+              "exception": "RangeError: rule exploded\n"
+                + "    at some_rule (file:///srv/lib/summarization/property-rules.mjs:42:7)"
+            }
+          }
+        ]
       }
     }
   });
@@ -760,15 +900,22 @@ function _test_gen_kedge_transforms() {
 
 function _test_make_error_fragment() {
   return test.make_function_test({
-    "records-agent-and-error": {
-      "args": ["infores:ara1", "something went wrong"],
+    "records-agent-and-drop": {
+      "args": ["analysis", "edge_not_in_knowledge_graph", "infores:ara1", { "result_node": "nb1", "edge": "eb9" }],
       "expected": {
         "agents": ["infores:ara1"],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ["something went wrong"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_not_in_knowledge_graph",
+            "agent": "infores:ara1",
+            "item": { "result_node": "nb1", "edge": "eb9" }
+          }
+        ]
       }
     }
   });
@@ -785,7 +932,7 @@ function _test_SummaryFragment() {
           "nodes": [],
           "edges": { "base": {}, "updates": [] },
           "scores": {},
-          "errors": {}
+          "errors": []
         }
       },
       "steps": [
@@ -832,10 +979,34 @@ function _test_SummaryFragment() {
       "class_constructor": { "args": [] },
       "steps": [
         { "method": "push_agent", "args": ["infores:ara1"], "expected": undefined },
-        { "method": "push_error", "args": ["infores:ara1", "first"], "expected": undefined },
-        { "method": "push_error", "args": ["infores:ara1", "second"], "expected": undefined },
+        {
+          "method": "push_error",
+          "args": ["analysis", "edge_not_in_knowledge_graph", "infores:ara1", { "result_node": "nb1", "edge": "eb8" }],
+          "expected": undefined
+        },
+        {
+          "method": "push_error",
+          "args": ["analysis", "aux_graph_not_in_message", "infores:ara1", { "result_node": "nb1", "aux_graph": "ax9" }],
+          "expected": undefined
+        },
         { "get": "agents", "expected": ["infores:ara1"] },
-        { "get": "errors", "expected": { "infores:ara1": ["first", "second"] } }
+        {
+          "get": "errors",
+          "expected": [
+            {
+              "dropped": "analysis",
+              "reason": "edge_not_in_knowledge_graph",
+              "agent": "infores:ara1",
+              "item": { "result_node": "nb1", "edge": "eb8" }
+            },
+            {
+              "dropped": "analysis",
+              "reason": "aux_graph_not_in_message",
+              "agent": "infores:ara1",
+              "item": { "result_node": "nb1", "aux_graph": "ax9" }
+            }
+          ]
+        }
       ]
     },
     "merge-combines-all-sections": {
@@ -846,7 +1017,14 @@ function _test_SummaryFragment() {
           [{ "id": "nb1", "transforms": [] }],
           new SummaryFragmentEdges({ "e1": _make_summary_edge("e1", "eb1", true) }, [{ "id": "e1", "transforms": [] }]),
           { "r1": [{ "score": 1 }] },
-          { "infores:ara1": ["first"] }
+          [
+            {
+              "dropped": "analysis",
+              "reason": "edge_not_in_knowledge_graph",
+              "agent": "infores:ara1",
+              "item": { "result_node": "nb1", "edge": "eb8" }
+            }
+          ]
         ]
       },
       "steps": [
@@ -859,7 +1037,14 @@ function _test_SummaryFragment() {
               [{ "id": "nb3", "transforms": [] }],
               new SummaryFragmentEdges({ "e1": _make_summary_edge("e1", "eb2", false) }, [{ "id": "e2", "transforms": [] }]),
               { "r1": [{ "score": 2 }], "r2": [{ "score": 3 }] },
-              { "infores:ara1": ["second"], "infores:ara2": ["third"] }
+              [
+                {
+                  "dropped": "analysis",
+                  "reason": "aux_graph_not_in_message",
+                  "agent": "infores:ara2",
+                  "item": { "result_node": "nb1", "aux_graph": "ax9" }
+                }
+              ]
             )
           ],
           "expected": {
@@ -873,7 +1058,20 @@ function _test_SummaryFragment() {
               "updates": [{ "id": "e1", "transforms": [] }, { "id": "e2", "transforms": [] }]
             },
             "scores": { "r1": [{ "score": 1 }, { "score": 2 }], "r2": [{ "score": 3 }] },
-            "errors": { "infores:ara1": ["first", "second"], "infores:ara2": ["third"] }
+            "errors": [
+              {
+                "dropped": "analysis",
+                "reason": "edge_not_in_knowledge_graph",
+                "agent": "infores:ara1",
+                "item": { "result_node": "nb1", "edge": "eb8" }
+              },
+              {
+                "dropped": "analysis",
+                "reason": "aux_graph_not_in_message",
+                "agent": "infores:ara2",
+                "item": { "result_node": "nb1", "aux_graph": "ax9" }
+              }
+            ]
           }
         }
       ]
