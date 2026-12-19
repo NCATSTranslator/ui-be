@@ -23,7 +23,7 @@ async function main(translator_service, query_service) {
         continue;
       }
       const status = _ars_status_to_query_status(record.status);
-      if (status === cmn.QUERY_STATUS.LOST || status === cmn.QUERY_STATUS.UNKNOWN) {
+      if (status === cmn.QUERY_STATUS.EXPIRED || status === cmn.QUERY_STATUS.UNKNOWN) {
         continue;
       }
       const ars_aras = record.merged_list === null ? [] : merged_versions_to_aras(record.merged_list);
@@ -55,7 +55,7 @@ function _ars_status_to_query_status(ars_status) {
     case "Done": return cmn.QUERY_STATUS.COMPLETE;
     case "Running": return cmn.QUERY_STATUS.RUNNING;
     case "Error": return cmn.QUERY_STATUS.ERROR;
-    case null: return cmn.QUERY_STATUS.LOST;
+    case null: return cmn.QUERY_STATUS.EXPIRED;
     default: return cmn.QUERY_STATUS.UNKNOWN;
   }
 }
