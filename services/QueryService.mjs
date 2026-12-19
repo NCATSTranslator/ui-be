@@ -56,6 +56,14 @@ class QueryService {
     return this._queryStore.time_out_queries();
   }
 
+  async get_query_ids_by_status(status, after_id, limit) {
+    return this._queryStore.get_query_ids_by_status(status, after_id, limit);
+  }
+
+  async set_query_status(pks, from_status, to_status) {
+    return this._queryStore.set_query_status(pks, from_status, to_status);
+  }
+
   // Query writes should normally occur due to the ARS publishing an update. Only use this function
   // in very special cases.
   async UNSAFE_update_stale_queries(queries) {
