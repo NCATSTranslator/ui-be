@@ -14,6 +14,7 @@ import {test_summarization_property_rules} from "#test/summarization/property-ru
 import {test_summary_node} from "#test/summarization/SummaryNode.mjs";
 import {test_summary_edge} from "#test/summarization/SummaryEdge.mjs";
 import {test_summary} from "#test/summarization/Summary.mjs";
+import {test_summary_errors} from "#test/summarization/SummaryErrors.mjs";
 import {test_predicates} from "#test/summarization/predicates.mjs";
 import {test_tags} from "#test/summarization/tags.mjs";
 import {test_biolink_model} from "#test/biolink-model.mjs";
@@ -52,6 +53,7 @@ await test_summarization_property_rules();
 await test_summary_node();
 await test_summary_edge();
 await test_summary();
+await test_summary_errors();
 await test_predicates();
 await test_tags();
 await test_biolink_model();
