@@ -13,6 +13,11 @@
     "host": "mock",
     "data_path": "mock/mock-data/client"
   },
+  "summarizer_endpoint": {
+    "protocol": "http",
+    "host": "127.0.0.1:8000",
+    "summary_uri": "/summary-streaming"
+  },
   "annotation_endpoint": {
     "host": "biothings.ci.transltr.io",
     "fields": [

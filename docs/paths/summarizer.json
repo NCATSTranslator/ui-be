@@ -1,0 +1,49 @@
+{
+  "/api/v1/summarizer/result": {
+    "post": {
+      "summary": "Stream a result summary",
+      "description": "Relays a result summary request to the trapi-summarizer service and streams its server-sent events back. Authentication is optional. Each event carries one JSON object on its data line: {\"event\": ...} for summary content, {\"error\": \"...\"} on failure, and {\"complete\": true} last. A stream that breaks after it starts ends with an error event and then the complete event. The path is advertised as summarizer.endpoint by GET /api/v1/config.",
+      "security": [
+        {},
+        {
+          "cookieAuth": []
+        },
+        {
+          "apiKeyAuth": []
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "description": "Summary request built by the frontend; passed to the summarizer unchanged"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Summary event stream",
+          "content": {
+            "text/event-stream": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The request body is not JSON"
+        },
+        "404": {
+          "description": "No summarizer is configured"
+        },
+        "502": {
+          "description": "The summarizer is unreachable or answered with an error status"
+        }
+      }
+    }
+  }
+}

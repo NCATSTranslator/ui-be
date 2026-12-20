@@ -18,6 +18,7 @@ import { LoginController } from './controllers/LoginController.mjs';
 import { SessionController } from './controllers/SessionController.mjs';
 import { UserAPIController } from './controllers/UserAPIController.mjs';
 import { BiolinkAPIController } from './controllers/BiolinkAPIController.mjs';
+import { SummarizerAPIController, RESULT_SUMMARY_PATH } from './controllers/SummarizerAPIController.mjs';
 import { FILTER_STATE_MAX_BYTES } from './models/FilterState.mjs';
 import { QUERY_REQUEST_MAX_BYTES } from './models/Query.mjs';
 
@@ -72,6 +73,7 @@ export function start_server(config, services) {
   const user_api_controller = new UserAPIController(config, user_service, translator_service);
   const session_controller = new SessionController(config, auth_service);
   const biolink_api_controller = new BiolinkAPIController();
+  const summarizer_api_controller = new SummarizerAPIController(config);
   const API_PATH_V1 = '/api/v1';
   const SITE_PATH_PREFIX = '';
   app.use(pinoHttp({logger: logger, redact: config.logging.redact}));
@@ -160,6 +162,11 @@ export function start_server(config, services) {
     session_controller.authenticateUnprivilegedRequest.bind(session_controller),
     query_api_controller.get_query_view.bind(query_api_controller));
   app.use(`${API_PATH_V1}/query`, query_view_share_router);
+
+  // Summarizer routes: unprivileged session
+  app.post(RESULT_SUMMARY_PATH,
+    session_controller.authenticateUnprivilegedRequest.bind(session_controller),
+    summarizer_api_controller.stream_result_summary.bind(summarizer_api_controller));
 
   // User routes: privileged
   app.use(`${API_PATH_V1}/users`, session_controller.authenticatePrivilegedRequest.bind(session_controller));

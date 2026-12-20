@@ -22,6 +22,11 @@
     "use_ars_merging": true,
     "use_pubsub": true
   },
+  "summarizer_endpoint": {
+    "protocol": "http",
+    "host": "translator-ui-trapi-summarizer.ui.svc.cluster.local",
+    "summary_uri": "/summary-streaming"
+  },
   "annotation_endpoint": {
     "host": "biothings.ci.transltr.io",
     "fields": [

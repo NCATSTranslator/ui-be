@@ -34,6 +34,7 @@ import {test_api_key_auth} from "#test/api-key-auth.mjs";
 import {test_common} from "#test/common.mjs";
 import {test_query_submission} from "#test/query-submission.mjs";
 import {test_query_reconcile} from "#test/query-reconcile.mjs";
+import {test_summarizer_proxy} from "#test/summarizer-proxy.mjs";
 import {test_move_drug_labels_out_of_edge_publications} from "#test/migrations/move-drug-labels-out-of-edge-publications.mjs";
 
 logger.level = "silent";
@@ -72,4 +73,5 @@ await test_api_key_auth();
 await test_common();
 await test_query_submission();
 await test_query_reconcile();
+await test_summarizer_proxy();
 await test_move_drug_labels_out_of_edge_publications();
