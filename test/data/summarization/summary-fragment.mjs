@@ -1144,6 +1144,185 @@ function _test_analysis_to_fragment() {
           }
         ]
       }
+    },
+    "trimmed-edge-is-recorded": {
+      "args": [
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1", "eb2"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ],
+              "knowledge_level": "knowledge_assertion"
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:not_a_predicate",
+              "object": "nb2"
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        {},
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:ara1"],
+        "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+        "nodes": [
+          { "id": "nb1", "transforms": ["node 1", "infores:ara1"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:ara1"] }
+        ],
+        "edges": {
+          "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
+        },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "edge",
+            "reason": "edge_has_non_biolink_predicate",
+            "agent": "infores:ara1",
+            "item": { "edge": "eb2", "predicate": "biolink:not_a_predicate" }
+          }
+        ]
+      }
+    },
+    "trimmed-edge-is-recorded-when-root-is-empty": {
+      "args": [
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:not_a_predicate",
+              "object": "nb2"
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        {},
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:ara1"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_construction_failed",
+            "agent": "infores:ara1",
+            "item": { "result_node": "nb1" }
+          },
+          {
+            "dropped": "edge",
+            "reason": "edge_has_non_biolink_predicate",
+            "agent": "infores:ara1",
+            "item": { "edge": "eb1", "predicate": "biolink:not_a_predicate" }
+          }
+        ]
+      }
+    },
+    "trimmed-edge-is-recorded-when-analysis-is-dropped-later": {
+      "args": [
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" },
+            "nb2.1": { "name": "node 2.1" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "attributes": [
+                {
+                  "attribute_type_id": "biolink:support_graphs",
+                  "value": [ "ax1" ]
+                }
+              ]
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2.1"
+            },
+            "eb3": {
+              "subject": "nb2.1",
+              "predicate": "biolink:not_a_predicate",
+              "object": "nb2"
+            }
+          }
+        },
+        { "ax1": { "edges": ["eb2", "eb3"] } },
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 5,
+          "replace_indirect_edges": false
+        },
+        {},
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:ara1"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "support_graph_produced_no_paths",
+            "agent": "infores:ara1",
+            "item": { "result_node": "nb1", "aux_graph": "ax1", "edge": "eb1" }
+          },
+          {
+            "dropped": "edge",
+            "reason": "edge_has_non_biolink_predicate",
+            "agent": "infores:ara1",
+            "item": { "edge": "eb3", "predicate": "biolink:not_a_predicate" }
+          }
+        ]
+      }
     }
   });
 }

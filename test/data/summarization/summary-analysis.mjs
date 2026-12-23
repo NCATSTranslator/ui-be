@@ -12,7 +12,8 @@ import {
 import {
   analysis_to_summary_analysis,
   gen_analysis_paths,
-  MissingSupportPathsError
+  MissingSupportPathsError,
+  EmptyRootGraphError
 } from "#lib/summarization/summary-analysis.mjs";
 import { SummaryEdge } from "#lib/summarization/SummaryEdge.mjs";
 import { SummaryPath } from "#lib/summarization/SummaryPath.mjs";
@@ -46,6 +47,7 @@ function _test_analysis_to_summary_analysis() {
           "_edge_ids": ["eb1"]
         },
         "node_ids": ["nb1", "nb2"],
+        "removed_edge_ids": [],
         "_graphs": {
           "root": {
             "id": "root",
@@ -79,6 +81,7 @@ function _test_analysis_to_summary_analysis() {
           "_edge_ids": ["eb1"]
         },
         "node_ids": ["nb1", "nb2"],
+        "removed_edge_ids": [],
         "_graphs": {
           "root": {
             "id": "root",
@@ -119,6 +122,7 @@ function _test_analysis_to_summary_analysis() {
           "_edge_ids": ["eb1"]
         },
         "node_ids": ["nb1", "nb2", "nb2.1"],
+        "removed_edge_ids": [],
         "_graphs": {
           "root": {
             "id": "root",
@@ -190,6 +194,7 @@ function _test_analysis_to_summary_analysis() {
           "_edge_ids": ["eb1", "eb2"]
         },
         "node_ids": ["answer-2", "target", "answer-1", "nb3", "nb2", "nb1", "nb2.1"],
+        "removed_edge_ids": [],
         "_graphs": {
           "root": {
             "id": "root",
@@ -293,6 +298,7 @@ function _test_analysis_to_summary_analysis() {
           "_edge_ids": ["eb1"]
         },
         "node_ids": ["nb1", "nb3", "nb2"],
+        "removed_edge_ids": ["eb2"],
         "_graphs": {
           "root": {
             "id": "root",
@@ -362,6 +368,7 @@ function _test_analysis_to_summary_analysis() {
           "_edge_ids": ["eb1"]
         },
         "node_ids": ["nb1", "nb2", "nb2.1"],
+        "removed_edge_ids": ["eb3"],
         "_graphs": {
           "root": {
             "id": "root",
@@ -431,7 +438,7 @@ function _test_analysis_to_summary_analysis() {
           }
         }
       ],
-      "expected": false,
+      "expected": EmptyRootGraphError,
       "config_loader": () => bl.load_biolink(biolink_config()),
     },
     "collapsed-root-with-no-support-edges-is-dropped": {
@@ -466,7 +473,7 @@ function _test_analysis_to_summary_analysis() {
           }
         }
       ],
-      "expected": false,
+      "expected": EmptyRootGraphError,
       "config_loader": () => bl.load_biolink(biolink_config()),
     }
   });

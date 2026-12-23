@@ -69,7 +69,7 @@
           "properties": {
             "dropped": {
               "type": "string",
-              "description": "Kind of thing left out of the summary (e.g., 'result', 'analysis')"
+              "description": "Kind of thing left out of the summary (e.g., 'result', 'analysis', 'edge')"
             },
             "reason": {
               "type": "string",
@@ -81,14 +81,14 @@
             },
             "count": {
               "type": "integer",
-              "description": "Number of times this was recorded, including repeats of the same item"
+              "description": "Number of times this was recorded, including repeats of the same item. For edges removed from analyses, the number of distinct edges"
             },
             "items": {
               "type": "array",
               "items": {
                 "type": "object"
               },
-              "description": "Distinct occurrences, each naming the identifiers involved (e.g., result_node, edge, aux_graph, infores, exception)"
+              "description": "Distinct occurrences, each naming the identifiers involved (e.g., result_node, edge, aux_graph, infores, exception). An edge removed from analyses appears once, with an analyses array of the result_index and analysis_index of each analysis that contained it"
             }
           },
           "required": [

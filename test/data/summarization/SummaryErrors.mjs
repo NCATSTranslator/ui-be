@@ -177,6 +177,114 @@ function _test_SummaryErrors() {
         }
       ]
     },
+    "folds-analysis-edge-records-by-edge": {
+      "class_constructor": {
+        "args": [true]
+      },
+      "steps": [
+        {
+          "method": "record",
+          "args": [
+            "edge",
+            "edge_has_non_biolink_predicate",
+            "infores:ara1",
+            { "result_index": 0, "analysis_index": 1, "edge": "eb1", "predicate": "biolink:not_a_predicate" }
+          ],
+          "expected": undefined
+        },
+        {
+          "method": "record",
+          "args": [
+            "edge",
+            "edge_has_non_biolink_predicate",
+            "infores:ara1",
+            { "result_index": 3, "analysis_index": 0, "edge": "eb1", "predicate": "biolink:not_a_predicate" }
+          ],
+          "expected": undefined
+        },
+        {
+          "method": "record",
+          "args": [
+            "edge",
+            "edge_has_non_biolink_predicate",
+            "infores:ara1",
+            { "result_index": 3, "analysis_index": 0, "edge": "eb2", "predicate": "biolink:also_not_a_predicate" }
+          ],
+          "expected": undefined
+        },
+        {
+          "method": "to_obj",
+          "args": [],
+          "expected": [
+            {
+              "dropped": "edge",
+              "reason": "edge_has_non_biolink_predicate",
+              "agent": "infores:ara1",
+              "count": 2,
+              "items": [
+                {
+                  "edge": "eb1",
+                  "predicate": "biolink:not_a_predicate",
+                  "analyses": [
+                    { "result_index": 0, "analysis_index": 1 },
+                    { "result_index": 3, "analysis_index": 0 }
+                  ]
+                },
+                {
+                  "edge": "eb2",
+                  "predicate": "biolink:also_not_a_predicate",
+                  "analyses": [
+                    { "result_index": 3, "analysis_index": 0 }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "method": "counts",
+          "args": [],
+          "expected": [
+            { "dropped": "edge", "reason": "edge_has_non_biolink_predicate", "agent": "infores:ara1", "count": 2 }
+          ]
+        }
+      ]
+    },
+    "counts-distinct-analysis-edges-without-keeping-items": {
+      "class_constructor": {
+        "args": []
+      },
+      "steps": [
+        {
+          "method": "record",
+          "args": [
+            "edge",
+            "edge_has_non_biolink_predicate",
+            "infores:ara1",
+            { "result_index": 0, "analysis_index": 1, "edge": "eb1", "predicate": "biolink:not_a_predicate" }
+          ],
+          "expected": undefined
+        },
+        {
+          "method": "record",
+          "args": [
+            "edge",
+            "edge_has_non_biolink_predicate",
+            "infores:ara1",
+            { "result_index": 3, "analysis_index": 0, "edge": "eb1", "predicate": "biolink:not_a_predicate" }
+          ],
+          "expected": undefined
+        },
+        {
+          "method": "counts",
+          "args": [],
+          "expected": [
+            { "dropped": "edge", "reason": "edge_has_non_biolink_predicate", "agent": "infores:ara1", "count": 1 }
+          ]
+        },
+        { "method": "to_obj", "args": [], "expected": [] }
+      ]
+    },
     "counts-without-keeping-items": {
       "class_constructor": {
         "args": []
