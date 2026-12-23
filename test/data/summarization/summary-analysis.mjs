@@ -384,6 +384,90 @@ function _test_analysis_to_summary_analysis() {
         }
       },
       "config_loader": () => bl.load_biolink(biolink_config()),
+    },
+    "trimmed-root-with-leftover-support-is-dropped": {
+      "args": [
+        {
+          "edge_bindings": {
+            "ab1": { "ids": ["eb1"] }
+          }
+        },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" },
+            "nb2.1": { "name": "node 2.1" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:not_a_predicate",
+              "object": "nb2",
+              "attributes": [
+                {
+                  "attribute_type_id": "biolink:support_graphs",
+                  "value": [ "ax1" ]
+                }
+              ]
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2.1"
+            },
+            "eb3": {
+              "subject": "nb2.1",
+              "predicate": "biolink:subclass_of",
+              "object": "nb2"
+            }
+          }
+        },
+        {
+          "ax1": {
+            "edges": [
+              "eb2",
+              "eb3"
+            ]
+          }
+        }
+      ],
+      "expected": false,
+      "config_loader": () => bl.load_biolink(biolink_config()),
+    },
+    "collapsed-root-with-no-support-edges-is-dropped": {
+      "args": [
+        {
+          "edge_bindings": {
+            "ab1": { "ids": ["eb1"] }
+          }
+        },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:related_to",
+              "object": "nb2",
+              "attributes": [
+                {
+                  "attribute_type_id": "biolink:support_graphs",
+                  "value": [ "ax1" ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "ax1": {
+            "edges": []
+          }
+        }
+      ],
+      "expected": false,
+      "config_loader": () => bl.load_biolink(biolink_config()),
     }
   });
 }
@@ -432,6 +516,59 @@ function _test_gen_analysis_paths() {
         "ax2": [["target", "ax2-eb1", "nb1", "ax1-eb1", "answer-1"]],
         "ax3": [["target", "ax3-eb3", "nb3", "ax3-eb2", "nb2", "ax3-eb1", "answer-2"]],
         "ax4": [["nb3", "ax4-eb2", "nb2.1", "ax4-eb1", "nb2"]]
+      }
+    },
+    "start-node-has-no-edge-in-root-graph": {
+      "args": [
+        test.make_lazy({
+          call: analysis_to_summary_analysis,
+          args: [
+            {
+              "edge_bindings": {
+                "ab1": { "ids": ["eb3"] }
+              }
+            },
+            with_support_kgraph(),
+            {}
+          ]
+        }),
+        with_support_kgraph(),
+        "nb1",
+        ["nb2"],
+        4
+      ],
+      "expected": {
+        "root": []
+      }
+    },
+    "start-node-has-no-edge-in-support-graph": {
+      "args": [
+        test.make_lazy({
+          call: analysis_to_summary_analysis,
+          args: [
+            {
+              "edge_bindings": {
+                "ab1": { "ids": ["eb1"] }
+              }
+            },
+            with_support_kgraph(),
+            {
+              "ax1": {
+                "edges": [
+                  "eb3"
+                ]
+              }
+            }
+          ]
+        }),
+        with_support_kgraph(),
+        "nb1",
+        ["nb2"],
+        4
+      ],
+      "expected": {
+        "root": [["nb1", "eb1", "nb2"]],
+        "ax1": []
       }
     }
   });
