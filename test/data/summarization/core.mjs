@@ -68,7 +68,7 @@ function _test_answers_to_summary() {
             "reason": "edge_not_in_knowledge_graph",
             "agent": "infores:aragorn",
             "count": 1,
-            "items": [{ "result_node": "nb1", "edge": "eb-missing" }]
+            "items": [{ "result_index": 0, "analysis_index": 1, "result_node": "nb1", "edge": "eb-missing" }]
           }
         ]
       },
