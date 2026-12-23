@@ -63,14 +63,43 @@
         "description": "Map of tag labels to tag descriptions for faceting"
       },
       "errors": {
-        "type": "object",
-        "additionalProperties": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "dropped": {
+              "type": "string",
+              "description": "Kind of thing left out of the summary (e.g., 'result', 'analysis')"
+            },
+            "reason": {
+              "type": "string",
+              "description": "Code naming why it was left out (e.g., 'edge_not_in_knowledge_graph')"
+            },
+            "agent": {
+              "type": "string",
+              "description": "Agent whose data was left out, or 'unknown'"
+            },
+            "count": {
+              "type": "integer",
+              "description": "Number of times this was recorded, including repeats of the same item"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Distinct occurrences, each naming the identifiers involved (e.g., result_node, edge, aux_graph, infores, exception)"
+            }
+          },
+          "required": [
+            "dropped",
+            "reason",
+            "agent",
+            "count",
+            "items"
+          ]
         },
-        "description": "Map of agent names to arrays of error messages"
+        "description": "Data left out during summarization, grouped by dropped, reason and agent. Empty unless feature_config.debug_summarization is enabled"
       }
     },
     "required": [

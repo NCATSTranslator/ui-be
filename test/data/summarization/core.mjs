@@ -2,20 +2,121 @@ export { suite }
 
 import * as test from "#test/lib/common.mjs";
 import * as bl from "#lib/biolink-model.mjs";
+import * as trapi from "#lib/trapi/core.mjs";
 import { SummaryPath } from "#lib/summarization/SummaryPath.mjs";
 import { SummaryErrors } from "#lib/summarization/SummaryErrors.mjs";
-import { biolink_config } from "#test/data/summarization/kgraphs.mjs";
+import { biolink_config, sourced_kgraph } from "#test/data/summarization/kgraphs.mjs";
 
 await bl.load_biolink(biolink_config());
+trapi.load_trapi({ "query_subject_key": "sn", "query_object_key": "on", "query_version": "2.0" });
 
 const suite = {
   tests: {
+    answers_to_summary: _test_answers_to_summary(),
     _merge_fragments: _test_merge_fragments()
-  },
-  skip: {
-    answers_to_summary: true
   }
 };
+
+function _project_errors({actual}) {
+  return { "errors": actual.errors };
+}
+
+function _test_answers_to_summary() {
+  return test.make_function_test({
+    "debug-summarization-reports-dropped-analysis": {
+      "args": [
+        "q1",
+        [
+          {
+            "message": {
+              "query_graph": {
+                "nodes": {
+                  "sn": { "categories": ["biolink:ChemicalEntity"] },
+                  "on": { "categories": ["biolink:Disease"], "ids": ["MONDO:0008029"] }
+                },
+                "edges": {
+                  "t_edge": {
+                    "subject": "sn",
+                    "object": "on",
+                    "predicates": ["biolink:treats"],
+                    "knowledge_type": "inferred"
+                  }
+                }
+              },
+              "knowledge_graph": sourced_kgraph(),
+              "auxiliary_graphs": {},
+              "results": [
+                {
+                  "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+                  "analyses": [
+                    { "resource_id": "infores:arax", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+                    { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb-missing"] } } }
+                  ],
+                  "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+                  "normalized_score": 0.7
+                }
+              ]
+            }
+          }
+        ],
+        { "max_hops": 1, "replace_indirect_edges": false, "debug_summarization": true }
+      ],
+      "expected": {
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_not_in_knowledge_graph",
+            "agent": "infores:aragorn",
+            "count": 1,
+            "items": [{ "result_node": "nb1", "edge": "eb-missing" }]
+          }
+        ]
+      },
+      "post": _project_errors
+    },
+    "without-debug-summarization-errors-are-empty": {
+      "args": [
+        "q1",
+        [
+          {
+            "message": {
+              "query_graph": {
+                "nodes": {
+                  "sn": { "categories": ["biolink:ChemicalEntity"] },
+                  "on": { "categories": ["biolink:Disease"], "ids": ["MONDO:0008029"] }
+                },
+                "edges": {
+                  "t_edge": {
+                    "subject": "sn",
+                    "object": "on",
+                    "predicates": ["biolink:treats"],
+                    "knowledge_type": "inferred"
+                  }
+                }
+              },
+              "knowledge_graph": sourced_kgraph(),
+              "auxiliary_graphs": {},
+              "results": [
+                {
+                  "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+                  "analyses": [
+                    { "resource_id": "infores:arax", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+                    { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb-missing"] } } }
+                  ],
+                  "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+                  "normalized_score": 0.7
+                }
+              ]
+            }
+          }
+        ],
+        { "max_hops": 1, "replace_indirect_edges": false }
+      ],
+      "expected": { "errors": [] },
+      "post": _project_errors
+    }
+  });
+}
 
 function _test_merge_fragments() {
   return test.make_function_test({
