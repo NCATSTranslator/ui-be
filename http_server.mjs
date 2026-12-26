@@ -8,6 +8,7 @@ import { default as pino } from 'pino';
 import { default as pinoHttp } from 'pino-http';
 import { default as cookieParser } from 'cookie-parser';
 import * as wutil from './lib/webutils.mjs';
+import { traced_route } from './lib/otel-tracing.mjs';
 
 import { validateDemoQueryRequest, handleDemoQueryRequest } from './DemoQueryHandler.mjs';
 
@@ -143,7 +144,7 @@ export function start_server(config, services) {
   // Query submit and request routes: unprivileged session
   app.post(`${API_PATH_V1}/query`,
     session_controller.authenticateUnprivilegedRequest.bind(session_controller),
-    query_api_controller.submit_query.bind(query_api_controller));
+    traced_route('ui.submit_query', query_api_controller.submit_query.bind(query_api_controller)));
   app.get(`${API_PATH_V1}/query/:qid/status`,
     session_controller.authenticateUnprivilegedRequest.bind(session_controller),
     query_api_controller.get_query_status.bind(query_api_controller));
