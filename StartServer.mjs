@@ -1,4 +1,8 @@
 'use strict'
+// Import otel bootstrap at the very start. ATM we do not use autoinstrumentation
+// so it's not a hard requirement to do this. If it were to become one then it
+// is better to import the otel bootstrap module at node startup (from the cmdline).
+import './lib/otel-bootstrap.mjs';
 import { logger } from './lib/logger.mjs';
 
 import { bootstrapConfig } from './lib/config.mjs';
