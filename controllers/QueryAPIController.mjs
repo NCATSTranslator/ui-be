@@ -6,7 +6,7 @@ import { QUERY_SERVICE_MSG } from '../services/QueryService.mjs';
 import * as cmn from '../lib/common.mjs';
 import * as wutil from '../lib/webutils.mjs';
 import * as trapi from '../lib/trapi/core.mjs';
-import { set_trace_attributes } from '../lib/otel-tracing.mjs';
+import { set_trace_attributes, with_span } from '../lib/otel-tracing.mjs';
 import { logger } from "../lib/logger.mjs";
 
 class QueryAPIController {
@@ -42,9 +42,12 @@ class QueryAPIController {
     }
     try {
       const qid = req.params.qid;
-      let results = await this.translator_service.getResults(qid, this.filters);
-      results = await this.translator_service_fe_adapter.queryResultsToFE(
-          results, this.config.max_hops, this.config.ara_to_infores_map);
+      set_trace_attributes({ pk: qid });
+      let results = await with_span('ars.get_results', {}, () =>
+        this.translator_service.getResults(qid, this.filters));
+      results = await with_span('ui.build_results', {}, () =>
+        this.translator_service_fe_adapter.queryResultsToFE(
+          results, this.config.max_hops, this.config.ara_to_infores_map));
       return res.status(cmn.HTTP_CODE.SUCCESS).json(results);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
