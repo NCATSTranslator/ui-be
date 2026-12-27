@@ -12,6 +12,11 @@ export APP_ENVIRONMENT
 # env var defining the environment, and set our required variables on
 # the basis of that. This is not an ideal pattern but will do for now.
 mem_limit=8192
+
+# OpenTelemetry tracing. Off unless OTEL_TRACES_EXPORTER is set.
+export OTEL_SERVICE_NAME="${OTEL_SERVICE_NAME:-translator-ui}"
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-http://jaeger-otel-collector.sri:4318/v1/traces}"
+
 case "$APP_ENVIRONMENT" in
     production)
         config_file="/app/configurations/production.json"
@@ -22,6 +27,7 @@ case "$APP_ENVIRONMENT" in
     ci)
         config_file="/app/configurations/ci.json"
         mem_limit=4096
+        export OTEL_TRACES_EXPORTER="${OTEL_TRACES_EXPORTER:-otlp}"
         ;;
     dev)
         config_file="/app/configurations/dev.json"
