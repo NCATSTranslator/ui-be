@@ -6,7 +6,7 @@ import { QUERY_SERVICE_MSG } from '../services/QueryService.mjs';
 import * as cmn from '../lib/common.mjs';
 import * as wutil from '../lib/webutils.mjs';
 import * as trapi from '../lib/trapi/core.mjs';
-import { set_trace_pk } from '../lib/otel-tracing.mjs';
+import { set_trace_attributes } from '../lib/otel-tracing.mjs';
 import { logger } from "../lib/logger.mjs";
 
 class QueryAPIController {
@@ -72,6 +72,7 @@ class QueryAPIController {
     }
     try {
       const update = req.body;
+      set_trace_attributes({ pk: update.pk, event_type: update.event_type });
       const query_service_msg = await this.query_service.processQueryUpdate(update);
       res.set(_CUSTOM_HEADERS.X_EVENT_SIG, cmn.generate_hmac_signature(JSON.stringify(res.body), this.api_key));
       return res.status(this._query_service_msg_to_http_code(query_service_msg)).send();
@@ -206,7 +207,7 @@ class QueryAPIController {
       req.log.info({arsqueryresp: submit_resp});
       const pk = trapi.get_pk(submit_resp);
       if (!pk) throw new Error(`ARS query submission response has no PK: ${submit_resp}`);
-      set_trace_pk(pk);
+      set_trace_attributes({ pk });
       const query = await this.query_service.createQuery(pk, req.body);
       if (!query) throw new Error(`Failed to create query with PK: ${pk}`);
       //TODO: verify subscribe response

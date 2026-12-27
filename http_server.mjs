@@ -152,7 +152,9 @@ export function start_server(config, services) {
     session_controller.authenticateUnprivilegedRequest.bind(session_controller),
     query_api_controller.get_query_result.bind(query_api_controller));
   // Query callback route: behind hmac
-  app.post(`${API_PATH_V1}/query/update`, query_api_controller.update_query.bind(query_api_controller));
+  app.post(`${API_PATH_V1}/query/update`,
+    traced_route('ui.handle_ars_update', query_api_controller.update_query.bind(query_api_controller),
+      { continue_trace: true }));
   // Query view share route: unprivileged session
   const query_view_share_router = express.Router();
   query_view_share_router.param('qid', wutil.parse_uuid_param('qid'));
