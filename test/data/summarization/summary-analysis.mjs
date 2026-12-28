@@ -577,6 +577,186 @@ function _test_gen_analysis_paths() {
         "root": [["nb1", "eb1", "nb2"]],
         "ax1": []
       }
+    },
+    "parallel-edges-on-final-hop-each-produce-a-path": {
+      "args": [
+        test.make_lazy({
+          call: analysis_to_summary_analysis,
+          args: [
+            {
+              "edge_bindings": {
+                "ab1": { "ids": ["eb1", "eb2"] }
+              }
+            },
+            {
+              "nodes": {
+                "nb1": { "name": "node 1" },
+                "nb2": { "name": "node 2" }
+              },
+              "edges": {
+                "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+                "eb2": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" }
+              }
+            },
+            {}
+          ]
+        }),
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+            "eb2": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" }
+          }
+        },
+        "nb1",
+        ["nb2"],
+        3
+      ],
+      "expected": {
+        "root": [
+          ["nb1", "eb1", "nb2"],
+          ["nb1", "eb2", "nb2"]
+        ]
+      }
+    },
+    "final-hop-edges-to-different-end-nodes-produce-separate-paths": {
+      "args": [
+        test.make_lazy({
+          call: analysis_to_summary_analysis,
+          args: [
+            {
+              "edge_bindings": {
+                "ab1": { "ids": ["eb1", "eb2"] }
+              }
+            },
+            {
+              "nodes": {
+                "nb1": { "name": "node 1" },
+                "nb2": { "name": "node 2" },
+                "nb3": { "name": "node 3" }
+              },
+              "edges": {
+                "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+                "eb2": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb3" }
+              }
+            },
+            {}
+          ]
+        }),
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" },
+            "nb3": { "name": "node 3" }
+          },
+          "edges": {
+            "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+            "eb2": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb3" }
+          }
+        },
+        "nb1",
+        ["nb2", "nb3"],
+        3
+      ],
+      "expected": {
+        "root": [
+          ["nb1", "eb1", "nb2"],
+          ["nb1", "eb2", "nb3"]
+        ]
+      }
+    },
+    "support-graph-of-second-parallel-final-hop-edge-is-generated": {
+      "args": [
+        test.make_lazy({
+          call: analysis_to_summary_analysis,
+          args: [
+            {
+              "edge_bindings": {
+                "ab1": { "ids": ["eb1", "eb2"] }
+              }
+            },
+            {
+              "nodes": {
+                "nb1": { "name": "node 1" },
+                "nb2": { "name": "node 2" }
+              },
+              "edges": {
+                "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+                "eb2": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2", "attributes": [{ "attribute_type_id": "biolink:support_graphs", "value": ["ax1"] }] },
+                "eb3": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" }
+              }
+            },
+            { "ax1": { "edges": ["eb3"] } }
+          ]
+        }),
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+            "eb2": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2", "attributes": [{ "attribute_type_id": "biolink:support_graphs", "value": ["ax1"] }] },
+            "eb3": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" }
+          }
+        },
+        "nb1",
+        ["nb2"],
+        3
+      ],
+      "expected": {
+        "root": [
+          ["nb1", "eb1", "nb2"],
+          ["nb1", "eb2", "nb2"]
+        ],
+        "ax1": [["nb1", "eb3", "nb2"]]
+      }
+    },
+    "path-is-not-extended-past-the-limit-through-an-end-node": {
+      "args": [
+        test.make_lazy({
+          call: analysis_to_summary_analysis,
+          args: [
+            {
+              "edge_bindings": {
+                "ab1": { "ids": ["eb1", "eb2"] }
+              }
+            },
+            {
+              "nodes": {
+                "nb1": { "name": "node 1" },
+                "nb2": { "name": "node 2" },
+                "nb3": { "name": "node 3" }
+              },
+              "edges": {
+                "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+                "eb2": { "subject": "nb2", "predicate": "biolink:treats", "object": "nb3" }
+              }
+            },
+            {}
+          ]
+        }),
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" },
+            "nb3": { "name": "node 3" }
+          },
+          "edges": {
+            "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+            "eb2": { "subject": "nb2", "predicate": "biolink:treats", "object": "nb3" }
+          }
+        },
+        "nb1",
+        ["nb2", "nb3"],
+        3
+      ],
+      "expected": {
+        "root": [["nb1", "eb1", "nb2"]]
+      }
     }
   });
 }
