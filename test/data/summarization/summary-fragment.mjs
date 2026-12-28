@@ -18,7 +18,7 @@ import {
   SummaryFragment,
   SummaryFragmentEdges,
   MissingInforesError,
-  UnknownInforesEdgesError,
+  InvalidEdgeSourcesError,
   NodeBindingNotFoundError
 } from "#lib/summarization/summary-fragment.mjs";
 
@@ -46,7 +46,7 @@ const suite = {
   skip: {
     gen_knode_transforms: true,
     MissingInforesError: true,
-    UnknownInforesEdgesError: true,
+    InvalidEdgeSourcesError: true,
     NodeBindingNotFoundError: true
   }
 };
@@ -1193,6 +1193,151 @@ function _test_analysis_to_fragment() {
         ]
       }
     },
+    "edge-has-no-primary-source": {
+      "args": [
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1", "eb2"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ],
+              "knowledge_level": "knowledge_assertion"
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "aggregator_knowledge_source"
+                }
+              ]
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 5,
+          "replace_indirect_edges": false
+        },
+        {},
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:ara1"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_has_no_primary_source",
+            "agent": "infores:ara1",
+            "item": {
+              "result_node": "nb1",
+              "edges": [{ "edge": "eb2" }]
+            }
+          }
+        ]
+      }
+    },
+    "unknown-infores-and-no-primary-source-are-both-recorded": {
+      "args": [
+        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1", "eb2", "eb3"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": []
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:not-a-real-source",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ]
+            },
+            "eb3": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ],
+              "knowledge_level": "knowledge_assertion"
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 5,
+          "replace_indirect_edges": false
+        },
+        {},
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:ara1"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_source_has_unknown_infores",
+            "agent": "infores:ara1",
+            "item": {
+              "result_node": "nb1",
+              "edges": [{ "edge": "eb2", "infores": "infores:not-a-real-source" }]
+            }
+          },
+          {
+            "dropped": "analysis",
+            "reason": "edge_has_no_primary_source",
+            "agent": "infores:ara1",
+            "item": {
+              "result_node": "nb1",
+              "edges": [{ "edge": "eb1" }]
+            }
+          }
+        ]
+      }
+    },
     "unexpected-exception": {
       "args": [
         { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
@@ -1436,7 +1581,7 @@ function _test_gen_kedge_transforms() {
         _predicate_and_context_rules,
         { "agent": "ara1" }
       ],
-      "expected": UnknownInforesEdgesError
+      "expected": InvalidEdgeSourcesError
     }
   });
 }
@@ -1941,7 +2086,7 @@ function _test_make_kedge_transform() {
         _predicate_and_context_rules,
         { "agent": "ara1" }
       ],
-      "expected": Error
+      "expected": trapi.MissingPrimarySourceError
     }
   });
 }

@@ -8,6 +8,7 @@ import {
   _QEdge,
   _QPath,
   _QGraph,
+  MissingPrimarySourceError,
   _MissingKnowledgeGraphError
 } from "#lib/trapi/core.mjs";
 
@@ -70,6 +71,7 @@ const suite = {
     load_trapi: true,
     AuxGraphNotFoundError: true,
     EdgeBindingNotFoundError: true,
+    MissingPrimarySourceError: true,
     CONSTANTS: true
   }
 };
@@ -2316,6 +2318,19 @@ function _test_get_primary_source() {
         "infores": "infores:genetics-data-provider",
         "records": []
       }
+    },
+    "missing_primary_source": {
+      "args": [
+        {
+          "sources": [
+            {
+              "resource_id": "infores:arax",
+              "resource_role": "aggregator_knowledge_source"
+            }
+          ]
+        }
+      ],
+      "expected": MissingPrimarySourceError
     }
   });
 }
