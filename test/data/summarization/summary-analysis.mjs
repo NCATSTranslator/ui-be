@@ -13,7 +13,8 @@ import {
   analysis_to_summary_analysis,
   gen_analysis_paths,
   MissingSupportPathsError,
-  EmptyRootGraphError
+  EmptyRootGraphError,
+  IncompleteEdgesError
 } from "#lib/summarization/summary-analysis.mjs";
 import { SummaryEdge } from "#lib/summarization/SummaryEdge.mjs";
 import { SummaryPath } from "#lib/summarization/SummaryPath.mjs";
@@ -474,6 +475,28 @@ function _test_analysis_to_summary_analysis() {
         }
       ],
       "expected": EmptyRootGraphError,
+      "config_loader": () => bl.load_biolink(biolink_config()),
+    },
+    "edge-with-missing-properties-fails-the-analysis": {
+      "args": [
+        {
+          "edge_bindings": {
+            "ab1": { "ids": ["eb1", "eb2"] }
+          }
+        },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": { "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" },
+            "eb2": { "subject": "nb1", "predicate": "biolink:treats" }
+          }
+        },
+        {}
+      ],
+      "expected": IncompleteEdgesError,
       "config_loader": () => bl.load_biolink(biolink_config()),
     }
   });

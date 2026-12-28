@@ -43,6 +43,7 @@ const suite = {
     get_subject: _test_get_subject(),
     get_object: _test_get_object(),
     get_predicate: _test_get_predicate(),
+    get_missing_kedge_properties: _test_get_missing_kedge_properties(),
     get_support_graphs: _test_get_support_graphs(),
     get_qualifiers: _test_get_qualifiers(),
     get_qualifier_id: _test_get_qualifier_id(),
@@ -2530,6 +2531,23 @@ function _test_get_predicate() {
     no_predicate: {
       args: [{}],
       expected: ReferenceError
+    }
+  });
+}
+
+function _test_get_missing_kedge_properties() {
+  return test.make_function_test({
+    "complete_edge": {
+      "args": [{ "subject": "nb1", "predicate": "biolink:treats", "object": "nb2" }],
+      "expected": []
+    },
+    "missing_subject_and_object": {
+      "args": [{ "predicate": "biolink:treats" }],
+      "expected": ["subject", "object"]
+    },
+    "null_predicate": {
+      "args": [{ "subject": "nb1", "predicate": null, "object": "nb2" }],
+      "expected": ["predicate"]
     }
   });
 }
