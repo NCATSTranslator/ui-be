@@ -40,7 +40,7 @@ function _test_SummaryErrors() {
             "analysis",
             "support_graph_produced_no_paths",
             "infores:ara1",
-            { "result_node": "CHEBI:1", "aux_graph": "ax1", "edge": "eb1" }
+            { "result_node": "CHEBI:1", "aux_graph": "ax1", "supported_edge": "eb1" }
           ],
           "expected": undefined
         },
@@ -94,7 +94,7 @@ function _test_SummaryErrors() {
               "agent": "infores:ara1",
               "count": 2,
               "items": [
-                { "result_node": "CHEBI:1", "aux_graph": "ax1", "edge": "eb1" },
+                { "result_node": "CHEBI:1", "aux_graph": "ax1", "supported_edge": "eb1" },
                 { "result_node": "CHEBI:2", "aux_graph": "ax2", "edge": "eb2" }
               ]
             },

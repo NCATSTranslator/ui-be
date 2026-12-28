@@ -1007,7 +1007,7 @@ function _test_analysis_to_fragment() {
             "dropped": "analysis",
             "reason": "support_graph_produced_no_paths",
             "agent": "infores:ara1",
-            "item": { "result_node": "nb1", "aux_graph": "ax1", "edge": "eb1" }
+            "item": { "result_node": "nb1", "aux_graph": "ax1", "supported_edge": "eb1" }
           }
         ]
       }
@@ -1542,7 +1542,7 @@ function _test_analysis_to_fragment() {
             "dropped": "analysis",
             "reason": "support_graph_produced_no_paths",
             "agent": "infores:ara1",
-            "item": { "result_node": "nb1", "aux_graph": "ax1", "edge": "eb1" }
+            "item": { "result_node": "nb1", "aux_graph": "ax1", "supported_edge": "eb1" }
           },
           {
             "dropped": "edge",
