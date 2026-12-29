@@ -466,6 +466,6 @@ function _project_output({actual}) {
     "path_ids": Object.keys(actual.paths),
     "node_ids": Object.keys(actual.nodes),
     "edge_ids": Object.keys(actual.edges),
-    "errors": actual.errors.to_obj()
+    "errors": actual.error_collector.to_obj()
   };
 }

@@ -318,7 +318,7 @@ function _test_merge_fragments() {
         1,
         new SummaryErrors(true)
       ],
-      "post": ({ actual }) => ({ ...actual, "errors": actual.errors.to_obj() }),
+      "post": ({ actual: { error_collector, ...merged } }) => ({ ...merged, "errors": error_collector.to_obj() }),
       "expected": {
         "results": [
           { "paths": ["1cf60ec6", "0ac80c4a"] }
@@ -440,7 +440,7 @@ function _test_merge_fragments() {
         1,
         new SummaryErrors(true)
       ],
-      "post": ({ actual }) => ({ ...actual, "errors": actual.errors.to_obj() }),
+      "post": ({ actual: { error_collector, ...merged } }) => ({ ...merged, "errors": error_collector.to_obj() }),
       "expected": {
         "results": [],
         "paths": {},
@@ -523,7 +523,7 @@ function _test_merge_fragments() {
         3,
         new SummaryErrors(true)
       ],
-      "post": ({ actual }) => ({ ...actual, "errors": actual.errors.to_obj() }),
+      "post": ({ actual: { error_collector, ...merged } }) => ({ ...merged, "errors": error_collector.to_obj() }),
       "expected": {
         "results": [
           { "paths": ["1cf60ec6", "382e3f90"] }

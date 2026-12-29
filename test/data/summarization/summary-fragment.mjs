@@ -70,12 +70,6 @@ function _throwing_kedge_rules(kedge, context) {
   });
 }
 
-function _error_recording_knode_rules(knode, context) {
-  const agent_errors = context.errors[context.agent] ?? (context.errors[context.agent] = []);
-  agent_errors.push(knode.name);
-  return [];
-}
-
 function _make_summary_edge(eid, edge_binding, is_root, inverted_id = null) {
   const summary_edge = new SummaryEdge(eid);
   summary_edge.is_root = is_root;
@@ -97,7 +91,7 @@ function _merged_summary_edge(eid, edge_bindings, is_root, metadata_is_root = is
 function _test_answers_to_summary_fragments() {
   const eid = id.gen_eid("eb1", sourced_kgraph(), false, true);
   return test.make_function_test({
-    "rules-share-the-errors-accumulator": {
+    "one-fragment-per-result-across-answers": {
       "args": [
         [
           {
@@ -161,42 +155,39 @@ function _test_answers_to_summary_fragments() {
             }
           }
         ],
-        _error_recording_knode_rules,
+        _name_and_agent_rules,
         _predicate_and_context_rules,
         { "max_hops": 1, "replace_indirect_edges": false }
       ],
       "expected": [
-        [
-          {
-            "agents": ["infores:aragorn"],
-            "paths": [new SummaryPath(["nb1", eid, "nb2"])],
-            "nodes": [
-              { "id": "nb1", "transforms": [] },
-              { "id": "nb2", "transforms": [] }
-            ],
-            "edges": {
-              "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
-              "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
-            },
-            "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-            "errors": []
+        {
+          "agents": ["infores:aragorn"],
+          "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+          "nodes": [
+            { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+            { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+          ],
+          "edges": {
+            "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+            "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
           },
-          {
-            "agents": ["infores:aragorn"],
-            "paths": [new SummaryPath(["nb1", eid, "nb2"])],
-            "nodes": [
-              { "id": "nb1", "transforms": [] },
-              { "id": "nb2", "transforms": [] }
-            ],
-            "edges": {
-              "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
-              "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
-            },
-            "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-            "errors": []
-          }
-        ],
-        { "infores:aragorn": ["node 1", "node 2", "node 1", "node 2"] }
+          "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+          "errors": []
+        },
+        {
+          "agents": ["infores:aragorn"],
+          "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+          "nodes": [
+            { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+            { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+          ],
+          "edges": {
+            "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+            "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
+          },
+          "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+          "errors": []
+        }
       ]
     },
     "no-answers": {
@@ -206,7 +197,7 @@ function _test_answers_to_summary_fragments() {
         _predicate_and_context_rules,
         { "max_hops": 1, "replace_indirect_edges": false }
       ],
-      "expected": [[], {}]
+      "expected": []
     }
   });
 }
@@ -241,8 +232,7 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
       "expected": []
     },
@@ -272,8 +262,7 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
       "expected": []
     },
@@ -312,8 +301,7 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
       "expected": trapi._MissingKnowledgeGraphError
     },
@@ -354,8 +342,7 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
       "expected": [
         {
@@ -426,8 +413,7 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
       "expected": [
         {
@@ -488,7 +474,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -527,7 +512,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -574,7 +558,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -620,7 +603,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -666,7 +648,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -712,7 +693,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -758,7 +738,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -803,7 +782,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -842,7 +820,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -890,7 +867,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -924,7 +900,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -962,7 +937,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -993,7 +967,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1025,7 +998,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1057,7 +1029,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1089,7 +1060,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1121,7 +1091,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1153,7 +1122,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1188,7 +1156,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1220,7 +1187,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1282,7 +1248,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 5,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1361,7 +1326,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 5,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1429,7 +1393,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 5,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1500,7 +1463,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 5,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1544,7 +1506,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1604,7 +1565,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1654,7 +1614,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -1721,7 +1680,6 @@ function _test_analysis_to_fragment() {
           "max_path_len": 5,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {

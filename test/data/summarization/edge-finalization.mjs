@@ -398,6 +398,6 @@ function _to_raw_output({actual}) {
   for (const pid of Object.keys(actual.publications)) {
     actual.publications[pid] = actual.publications[pid].to_obj();
   }
-  actual.errors = actual.errors.to_obj();
-  return actual;
+  const { error_collector, ...finalized } = actual;
+  return { ...finalized, "errors": error_collector.to_obj() };
 }
