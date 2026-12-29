@@ -134,8 +134,8 @@ function gen_user_query(uq_data) {
     query: uq_data.data.description,
     title: uq_data.data.title ?? null,
     statistics: {
-      result_count: _approximate_count(uq_data.metadata?.stats?.result_count),
-      aux_graph_count: _approximate_count(uq_data.metadata?.stats?.aux_graph_count)
+      result_count: _approximate_count(uq_data.metadata?.stats?.result_count, 'Results'),
+      aux_graph_count: _approximate_count(uq_data.metadata?.stats?.aux_graph_count, 'Paths')
     },
     time_viewed: uq_data.data.last_seen ?? null,
     time_created: uq_data.time_created,
@@ -144,10 +144,10 @@ function gen_user_query(uq_data) {
   });
 }
 
-function _approximate_count(count) {
+function _approximate_count(count, postfix) {
   if (cmn.is_missing(count)) return null;
-  if (count === 0) return 'No Results';
-  if (count < 10) return '1+';
-  if (count < 50) return '10+';
-  return `${Math.floor(count / 50) * 50}+`;
+  if (count === 0) return `No ${postfix}`;
+  if (count < 10) return `1+ ${postfix}`;
+  if (count < 50) return `10+ ${postfix}`;
+  return `${Math.floor(count / 50) * 50}+ ${postfix}`;
 }

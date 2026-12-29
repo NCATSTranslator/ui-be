@@ -45,6 +45,9 @@
     "/api/v1/query/update": {
       "$ref": "paths/query.json#/~1api~1v1~1query~1update"
     },
+    "/api/v1/summarizer/result": {
+      "$ref": "paths/summarizer.json#/~1api~1v1~1summarizer~1result"
+    },
     "/api/v1/users/me": {
       "$ref": "paths/users.json#/~1api~1v1~1users~1me"
     },
