@@ -144,16 +144,16 @@ export function start_server(config, services) {
   // Query submit and request routes: unprivileged session
   app.post(`${API_PATH_V1}/query`,
     session_controller.authenticateUnprivilegedRequest.bind(session_controller),
-    traced_route('ui.submit_query', query_api_controller.submit_query.bind(query_api_controller)));
+    traced_route(query_api_controller.submit_query.bind(query_api_controller)));
   app.get(`${API_PATH_V1}/query/:qid/status`,
     session_controller.authenticateUnprivilegedRequest.bind(session_controller),
     query_api_controller.get_query_status.bind(query_api_controller));
   app.get(`${API_PATH_V1}/query/:qid/result`,
     session_controller.authenticateUnprivilegedRequest.bind(session_controller),
-    traced_route('ui.get_results', query_api_controller.get_query_result.bind(query_api_controller)));
+    traced_route(query_api_controller.get_query_result.bind(query_api_controller)));
   // Query callback route: behind hmac
   app.post(`${API_PATH_V1}/query/update`,
-    traced_route('ui.handle_ars_update', query_api_controller.update_query.bind(query_api_controller),
+    traced_route(query_api_controller.update_query.bind(query_api_controller),
       { continue_trace: true }));
   // Query view share route: unprivileged session
   const query_view_share_router = express.Router();
