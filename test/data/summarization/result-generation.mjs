@@ -6,6 +6,7 @@ import * as taglib from "#lib/taglib.mjs";
 import { SummaryNode } from "#lib/summarization/SummaryNode.mjs";
 import { SummaryEdge } from "#lib/summarization/SummaryEdge.mjs";
 import { SummaryPath } from "#lib/summarization/SummaryPath.mjs";
+import { SummaryErrors } from "#lib/summarization/SummaryErrors.mjs";
 import { biolink_config } from "#test/data/summarization/kgraphs.mjs";
 
 await bl.load_biolink(biolink_config());
@@ -76,7 +77,7 @@ function _test_generate_results() {
           })
         },
         { "nb1": [{ "normalized_score": 0.5 }] },
-        {},
+        new SummaryErrors(true),
         1
       ],
       "expected": {
@@ -99,7 +100,54 @@ function _test_generate_results() {
         "path_ids": ["1cf60ec6", "d192b476", "382e3f90"],
         "node_ids": ["nb1", "nb2", "nb3"],
         "edge_ids": ["e1", "e2", "e3"],
-        "errors": { "infores:ara2": ["No root paths found"] }
+        "errors": []
+      },
+      post: _project_output
+    },
+    "records-scored-result-with-no-root-paths": {
+      "args": [
+        [
+          { "paths": ["382e3f90"] }
+        ],
+        {
+          "382e3f90": Object.assign(new SummaryPath(["nb3", "e2", "nb2"]), { "aras": ["infores:ara2", "infores:ara2"] })
+        },
+        {
+          "nb2": SummaryNode.from_object({
+            "id": "nb2", "aras": [], "descriptions": [], "names": ["diabetes"], "types": ["biolink:Disease"],
+            "synonyms": [], "curies": [], "provenance": [], "tags": {}
+          }),
+          "nb3": SummaryNode.from_object({
+            "id": "nb3", "aras": [], "descriptions": [], "names": ["PTGS1"], "types": ["biolink:Gene"],
+            "synonyms": [], "curies": [], "provenance": [], "tags": {}
+          })
+        },
+        {
+          "e2": SummaryEdge.from_object({
+            "id": "e2", "aras": [], "is_root": false, "knowledge_level": null, "description": null, "subject": null,
+            "object": null, "predicate": null, "predicate_url": null, "predicate_rank": null, "provenance": [], "publications": {},
+            "metadata": null, "trials": [], "drug_labels": [], "tags": {}
+          })
+        },
+        { "nb3": [{ "normalized_score": 0.7 }] },
+        new SummaryErrors(true),
+        1
+      ],
+      "expected": {
+        "results": [],
+        "tags": {},
+        "path_ids": ["382e3f90"],
+        "node_ids": ["nb2", "nb3"],
+        "edge_ids": ["e2"],
+        "errors": [
+          {
+            "dropped": "result",
+            "reason": "result_has_no_root_paths",
+            "agent": "infores:ara2",
+            "count": 1,
+            "items": [{ "result_node": "nb3" }]
+          }
+        ]
       },
       post: _project_output
     },
@@ -129,7 +177,7 @@ function _test_generate_results() {
           })
         },
         { "nb1": [{ "normalized_score": 0.5 }] },
-        {},
+        new SummaryErrors(true),
         3
       ],
       "expected": {
@@ -148,7 +196,7 @@ function _test_generate_results() {
         "path_ids": ["1cf60ec6"],
         "node_ids": ["nb1", "nb2"],
         "edge_ids": ["e1"],
-        "errors": {}
+        "errors": []
       },
       post: _project_output
     },
@@ -189,7 +237,7 @@ function _test_generate_results() {
           })
         },
         { "nb1": [{ "normalized_score": 0.5 }], "nb3": [{ "normalized_score": 0.7 }] },
-        {},
+        new SummaryErrors(true),
         1
       ],
       "expected": {
@@ -220,7 +268,7 @@ function _test_generate_results() {
         "path_ids": ["1cf60ec6", "382e3f90"],
         "node_ids": ["nb1", "nb2", "nb3"],
         "edge_ids": ["e1", "e2"],
-        "errors": {}
+        "errors": []
       },
       post: _project_output
     },
@@ -261,7 +309,7 @@ function _test_generate_results() {
           })
         },
         { "nb1": [{ "normalized_score": 0.5 }], "nb3": [{ "normalized_score": 0.7 }] },
-        {},
+        new SummaryErrors(true),
         1
       ],
       "expected": {
@@ -289,7 +337,7 @@ function _test_generate_results() {
         "path_ids": ["1cf60ec6", "382e3f90"],
         "node_ids": ["nb1", "nb2", "nb3"],
         "edge_ids": ["e1", "e2"],
-        "errors": {}
+        "errors": []
       },
       post: _project_output
     },
@@ -330,7 +378,7 @@ function _test_generate_results() {
           })
         },
         { "nb1": [{ "normalized_score": 0.5 }], "nb3": [{ "normalized_score": 0.7 }] },
-        {},
+        new SummaryErrors(true),
         3
       ],
       "expected": {
@@ -358,7 +406,7 @@ function _test_generate_results() {
         "path_ids": ["1cf60ec6", "382e3f90"],
         "node_ids": ["nb1", "nb2", "nb3"],
         "edge_ids": ["e1", "e2"],
-        "errors": {}
+        "errors": []
       },
       post: _project_output
     }
@@ -418,6 +466,6 @@ function _project_output({actual}) {
     "path_ids": Object.keys(actual.paths),
     "node_ids": Object.keys(actual.nodes),
     "edge_ids": Object.keys(actual.edges),
-    "errors": actual.errors
+    "errors": actual.errors.to_obj()
   };
 }
