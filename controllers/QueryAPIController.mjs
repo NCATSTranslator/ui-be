@@ -75,7 +75,7 @@ class QueryAPIController {
     }
     try {
       const update = req.body;
-      set_trace_attributes({ pk: update.pk, event_type: update.event_type });
+      set_trace_attributes(_update_to_trace_attributes(update));
       set_route_detail(req, update.event_type);
       const query_service_msg = await this.query_service.processQueryUpdate(update);
       res.set(_CUSTOM_HEADERS.X_EVENT_SIG, cmn.generate_hmac_signature(JSON.stringify(res.body), this.api_key));
@@ -414,3 +414,31 @@ class QueryAPIController {
 const _CUSTOM_HEADERS = Object.freeze({
   X_EVENT_SIG: 'x-event-signature'
 });
+
+/* Pick the parts of an ARS callback to record on its span. Tolerates missing or malformed fields. */
+function _update_to_trace_attributes(update) {
+  const attributes = { pk: update.pk, event_type: update.event_type };
+  // Pairs of [message pk, agent], oldest first
+  const versions = cmn.is_array(update.merged_versions_list) ? update.merged_versions_list : [];
+  switch (update.event_type) {
+    case 'ara_response_complete':
+      return { ...attributes, agent: update.ara_name, message_pk: update.child_uuid,
+        ara_response_status: update.ara_response_status, ara_n_results: update.ara_n_results };
+    case 'merged_version_begun': {
+      const newest = versions.at(-1);
+      return { ...attributes, 'merge.agent': newest?.[1], message_pk: newest?.[0] };
+    }
+    case 'merged_version_available': {
+      const version = versions.find((v) => v?.[0] === update.merged_version);
+      return { ...attributes, 'merge.agent': version?.[1], message_pk: update.merged_version };
+    }
+    case 'merged_version_failed':
+      return { ...attributes, 'merge.agent': update.agent_name, reason: update.reason };
+    case 'last_merged_completed':
+      return { ...attributes, results_count: update.results_count, aux_graph_count: update.aux_graph_count };
+    case 'ars_error':
+      return { ...attributes, message: update.message };
+    default:
+      return attributes;
+  }
+}
