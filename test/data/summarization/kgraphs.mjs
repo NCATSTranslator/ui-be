@@ -39,8 +39,8 @@ function simple_kgraph() {
 function sourced_kgraph() {
   return {
     "nodes": {
-      "nb1": { "name": "node 1" },
-      "nb2": { "name": "node 2" }
+      "nb1": { "name": "node 1", "categories": ["biolink:ChemicalEntity"] },
+      "nb2": { "name": "node 2", "categories": ["biolink:Disease"] }
     },
     "edges": {
       "eb1": {

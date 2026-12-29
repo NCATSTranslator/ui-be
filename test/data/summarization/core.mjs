@@ -74,6 +74,81 @@ function _test_answers_to_summary() {
       },
       "post": _project_errors
     },
+    "debug-summarization-reports-failed-property-rule": {
+      "args": [
+        "q1",
+        [
+          {
+            "message": {
+              "query_graph": {
+                "nodes": {
+                  "sn": { "categories": ["biolink:ChemicalEntity"] },
+                  "on": { "categories": ["biolink:Disease"], "ids": ["MONDO:0008029"] }
+                },
+                "edges": {
+                  "t_edge": {
+                    "subject": "sn",
+                    "object": "on",
+                    "predicates": ["biolink:treats"],
+                    "knowledge_type": "inferred"
+                  }
+                }
+              },
+              "knowledge_graph": {
+                "nodes": {
+                  "nb1": { "name": "node 1" },
+                  "nb2": { "name": "node 2", "categories": ["biolink:Disease"] }
+                },
+                "edges": {
+                  "eb1": {
+                    "subject": "nb1",
+                    "predicate": "biolink:treats",
+                    "object": "nb2",
+                    "sources": [
+                      {
+                        "resource_id": "infores:gtopdb",
+                        "resource_role": "primary_knowledge_source"
+                      }
+                    ],
+                    "knowledge_level": "knowledge_assertion"
+                  }
+                }
+              },
+              "auxiliary_graphs": {},
+              "results": [
+                {
+                  "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+                  "analyses": [
+                    { "resource_id": "infores:arax", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+                  ],
+                  "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+                  "normalized_score": 0.7
+                }
+              ]
+            }
+          }
+        ],
+        { "max_hops": 1, "replace_indirect_edges": false, "debug_summarization": true }
+      ],
+      "expected": {
+        "errors": [
+          {
+            "dropped": "property",
+            "reason": "property_rule_failed",
+            "agent": "infores:arax",
+            "count": 1,
+            "items": [
+              {
+                "node": "nb1",
+                "key": "categories",
+                "message": "Key: 'categories' not found in object '{\"name\":\"node 1\"}' and no default provided"
+              }
+            ]
+          }
+        ]
+      },
+      "post": _project_errors
+    },
     "without-debug-summarization-errors-are-empty": {
       "args": [
         "q1",
@@ -129,11 +204,11 @@ function _test_merge_fragments() {
             "nodes": [
               {
                 "id": "nb1",
-                "transforms": [(node) => { node.names.push("drug"); node.types.push("biolink:ChemicalEntity"); return node; }]
+                "transforms": [(node) => { node.names.push("drug"); node.types.push("biolink:ChemicalEntity"); return null; }]
               },
               {
                 "id": "nb2",
-                "transforms": [(node) => { node.names.push("disease"); node.types.push("biolink:Disease"); return node; }]
+                "transforms": [(node) => { node.names.push("disease"); node.types.push("biolink:Disease"); return null; }]
               }
             ],
             "edges": {
@@ -157,7 +232,7 @@ function _test_merge_fragments() {
                 }
               },
               "updates": [
-                { "id": "e1", "transforms": [(edge) => { edge.predicate = "biolink:treats"; return edge; }] }
+                { "id": "e1", "transforms": [(edge) => { edge.predicate = "biolink:treats"; return null; }] }
               ]
             },
             "scores": { "nb1": [{ "normalized_score": 0.5 }] },
@@ -173,8 +248,8 @@ function _test_merge_fragments() {
               {
                 "id": "nb1",
                 "transforms": [
-                  (node) => { node.types.push("biolink:SmallMolecule"); return node; },
-                  (node) => { node.synonyms.push("aspirin"); return node; }
+                  (node) => { node.types.push("biolink:SmallMolecule"); return null; },
+                  (node) => { node.synonyms.push("aspirin"); return null; }
                 ]
               }
             ],
@@ -199,7 +274,7 @@ function _test_merge_fragments() {
                 }
               },
               "updates": [
-                { "id": "e1", "transforms": [(edge) => { edge.provenance.push({ "infores": "infores:kp1", "records": [] }); return edge; }] }
+                { "id": "e1", "transforms": [(edge) => { edge.provenance.push({ "infores": "infores:kp1", "records": [] }); return null; }] }
               ]
             },
             "scores": { "nb1": [{ "normalized_score": 0.7 }] },
@@ -332,6 +407,91 @@ function _test_merge_fragments() {
         ]
       }
     },
+    "records-failed-property-rules-under-the-rule-agent": {
+      "args": [
+        [
+          {
+            "agents": ["infores:ara1", "infores:ara2"],
+            "paths": [],
+            "nodes": [
+              {
+                "id": "nb1",
+                "transforms": [
+                  (node) => { node.names.push("drug"); return null; },
+                  (node) => ({ "key": "categories", "message": "no categories", "context": { "agent": "infores:ara2", "source": { "node": "nb1" } } })
+                ]
+              }
+            ],
+            "edges": {
+              "base": {},
+              "updates": [
+                {
+                  "id": "e1",
+                  "transforms": [
+                    (edge) => ({ "key": ["biolink:publications"], "message": "not a list", "context": { "agent": "infores:ara2", "source": { "edge": "eb1" }, "infores": "infores:kp1" } })
+                  ]
+                }
+              ]
+            },
+            "scores": {},
+            "errors": []
+          }
+        ],
+        1,
+        new SummaryErrors(true)
+      ],
+      "post": ({ actual }) => ({ ...actual, "errors": actual.errors.to_obj() }),
+      "expected": {
+        "results": [],
+        "paths": {},
+        "nodes": {
+          "nb1": {
+            "id": "nb1",
+            "aras": ["infores:ara1", "infores:ara2", "infores:ara1", "infores:ara2"],
+            "descriptions": [],
+            "names": ["drug"],
+            "types": [],
+            "synonyms": [],
+            "curies": [],
+            "provenance": [],
+            "source_time": null
+          }
+        },
+        "edges": {
+          "e1": {
+            "id": "e1",
+            "aras": ["infores:ara1", "infores:ara2"],
+            "is_root": false,
+            "knowledge_level": null,
+            "description": null,
+            "subject": null,
+            "object": null,
+            "predicate": null,
+            "predicate_url": null,
+            "predicate_rank": null,
+            "provenance": [],
+            "publications": {},
+            "metadata": null,
+            "trials": [],
+            "drug_labels": [],
+            "source_time": null
+          }
+        },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "property",
+            "reason": "property_rule_failed",
+            "agent": "infores:ara2",
+            "count": 2,
+            "items": [
+              { "node": "nb1", "key": "categories", "message": "no categories" },
+              { "edge": "eb1", "key": ["biolink:publications"], "message": "not a list" }
+            ]
+          }
+        ]
+      }
+    },
     "pathfinder-groups-results-by-sorted-metapath": {
       "args": [
         [
@@ -344,15 +504,15 @@ function _test_merge_fragments() {
             "nodes": [
               {
                 "id": "nb1",
-                "transforms": [(node) => { node.types.push("biolink:ChemicalEntity", "biolink:SmallMolecule"); return node; }]
+                "transforms": [(node) => { node.types.push("biolink:ChemicalEntity", "biolink:SmallMolecule"); return null; }]
               },
               {
                 "id": "nb2",
-                "transforms": [(node) => { node.types.push("biolink:Disease"); return node; }]
+                "transforms": [(node) => { node.types.push("biolink:Disease"); return null; }]
               },
               {
                 "id": "nb3",
-                "transforms": [(node) => { node.types.push("biolink:SmallMolecule"); return node; }]
+                "transforms": [(node) => { node.types.push("biolink:SmallMolecule"); return null; }]
               }
             ],
             "edges": { "base": {}, "updates": [] },

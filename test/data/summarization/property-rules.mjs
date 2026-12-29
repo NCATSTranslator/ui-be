@@ -103,7 +103,7 @@ function _test_make_knode_rules() {
             }
           }
         },
-        {}
+        []
       ],
       "context": {
         "source": {
@@ -149,11 +149,13 @@ function _test_make_knode_rules() {
             }
           }
         },
-        {
-          "infores:ara1": [
-            `Key: 'categories' not found in object '{"name":"node 1","__context__":{"agent":"infores:ara1"}}' and no default provided`
-          ]
-        }
+        [
+          {
+            "key": "categories",
+            "message": `Key: 'categories' not found in object '{"name":"node 1","__context__":{"agent":"infores:ara1"}}' and no default provided`,
+            "context": { "agent": "infores:ara1" }
+          }
+        ]
       ],
       "context": {
         "source": {
