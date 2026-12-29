@@ -59,6 +59,10 @@ function _predicate_and_context_rules(kedge, context) {
   return [kedge.predicate, context.agent, context.infores, context.knowledge_level];
 }
 
+function _source_rules(kelement, context) {
+  return [context.source];
+}
+
 function _throwing_kedge_rules(kedge, context) {
   throw Object.assign(new RangeError("rule exploded"), {
     "stack": "RangeError: rule exploded\n"
@@ -1761,6 +1765,20 @@ function _test_gen_kedge_transforms() {
         { "id": "se1", "transforms": ["biolink:treats", "ara1", "infores:arax", "inferred"] }
       ]
     },
+    "rules-get-the-edge-source-in-context": {
+      "args": [
+        {
+          "se1": { "metadata": { "edge_bindings": ["eb1", "eb2"] } }
+        },
+        sourced_kgraph(),
+        _source_rules,
+        { "agent": "ara1" }
+      ],
+      "expected": [
+        { "id": "se1", "transforms": [{ "edge": "eb1" }] },
+        { "id": "se1", "transforms": [{ "edge": "eb2" }] }
+      ]
+    },
     "missing-infores": {
       "args": [
         {
@@ -2187,6 +2205,18 @@ function _test_make_knode_transform() {
       "expected": {
         "id": "nb1",
         "transforms": ["node 1", "ara1"]
+      }
+    },
+    "rules-get-the-node-source-in-context": {
+      "args": [
+        "nb1",
+        { "name": "node 1" },
+        _source_rules,
+        { "agent": "ara1" }
+      ],
+      "expected": {
+        "id": "nb1",
+        "transforms": [{ "node": "nb1" }]
       }
     },
     "no-rules": {
