@@ -285,6 +285,74 @@ function _test_SummaryErrors() {
         { "method": "to_obj", "args": [], "expected": [] }
       ]
     },
+    "counts-distinct-property-records": {
+      "class_constructor": {
+        "args": [true]
+      },
+      "steps": [
+        {
+          "method": "record",
+          "args": ["property", "property_rule_failed", "infores:ara1", { "node": "CHEBI:1", "key": "categories", "message": "no categories" }],
+          "expected": undefined
+        },
+        {
+          "method": "record",
+          "args": ["property", "property_rule_failed", "infores:ara1", { "node": "CHEBI:1", "key": "categories", "message": "no categories" }],
+          "expected": undefined
+        },
+        {
+          "method": "record",
+          "args": ["property", "property_rule_failed", "infores:ara1", { "node": "CHEBI:2", "key": "categories", "message": "no categories" }],
+          "expected": undefined
+        },
+        {
+          "method": "to_obj",
+          "args": [],
+          "expected": [
+            {
+              "dropped": "property",
+              "reason": "property_rule_failed",
+              "agent": "infores:ara1",
+              "count": 2,
+              "items": [
+                { "node": "CHEBI:1", "key": "categories", "message": "no categories" },
+                { "node": "CHEBI:2", "key": "categories", "message": "no categories" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "counts-distinct-property-records-without-keeping-items": {
+      "class_constructor": {
+        "args": []
+      },
+      "steps": [
+        {
+          "method": "record",
+          "args": ["property", "property_rule_failed", "infores:ara1", { "node": "CHEBI:1", "key": "categories", "message": "no categories" }],
+          "expected": undefined
+        },
+        {
+          "method": "record",
+          "args": ["property", "property_rule_failed", "infores:ara1", { "node": "CHEBI:1", "key": "categories", "message": "no categories" }],
+          "expected": undefined
+        },
+        {
+          "method": "record",
+          "args": ["property", "property_rule_failed", "infores:ara1", { "node": "CHEBI:2", "key": "categories", "message": "no categories" }],
+          "expected": undefined
+        },
+        {
+          "method": "counts",
+          "args": [],
+          "expected": [
+            { "dropped": "property", "reason": "property_rule_failed", "agent": "infores:ara1", "count": 2 }
+          ]
+        },
+        { "method": "to_obj", "args": [], "expected": [] }
+      ]
+    },
     "counts-without-keeping-items": {
       "class_constructor": {
         "args": []
