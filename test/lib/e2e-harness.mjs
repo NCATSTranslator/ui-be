@@ -1,0 +1,123 @@
+export { start_scratch_database, start_fake_ars, run_cron_script }
+
+import http from "node:http";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { pg } from "#lib/postgres_preamble.mjs";
+import { logger } from "#lib/logger.mjs";
+import { Migration_1741727990595 } from "../../utilities/migrations/1741727990595.add_tables_to_support_multi_query_management.mjs";
+import { Migration_1795552209969 } from "../../utilities/migrations/1795552209969.add_unique_index_on_queries_pk.mjs";
+
+const _REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const _BASE_CONFIG = "configurations/mock.json";
+const _POSTGRES_IMAGE = "postgres:15.5";
+const _DATABASE_USER = "app_data";
+const _DATABASE_NAME = "app_data";
+const _READY_POLL_MS = 200;
+const _READY_TIMEOUT_MS = 30000;
+
+async function start_scratch_database() {
+  logger.level = "silent";
+  const container = `ui-be-e2e-${process.pid}`;
+  execFileSync("docker", [
+    "run", "--detach", "--rm", "--name", container,
+    "--env", `POSTGRES_USER=${_DATABASE_USER}`,
+    "--env", `POSTGRES_DB=${_DATABASE_NAME}`,
+    "--env", "POSTGRES_HOST_AUTH_METHOD=trust",
+    "--tmpfs", "/var/lib/postgresql/data",
+    "--publish", "127.0.0.1::5432",
+    _POSTGRES_IMAGE
+  ], { stdio: "pipe" });
+  process.once("exit", () => _remove_container(container));
+  const port = execFileSync("docker", ["port", container, "5432/tcp"]).toString().trim().split(":").pop();
+  const pool = new pg.Pool({
+    host: "127.0.0.1",
+    port: port,
+    user: _DATABASE_USER,
+    database: _DATABASE_NAME,
+    ssl: false
+  });
+  pool.on("error", () => {});
+  await _wait_until_ready(pool);
+  await new Migration_1741727990595(pool).execute();
+  await new Migration_1795552209969(pool).execute();
+  return {
+    pool: pool,
+    port: port,
+    stop: async () => {
+      await pool.end();
+      _remove_container(container);
+    }
+  };
+}
+
+async function start_fake_ars(records) {
+  const requests = [];
+  const server = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => { body += chunk; });
+    req.on("end", () => {
+      const pks = JSON.parse(body).pks;
+      requests.push({ method: req.method, path: req.url, pks: pks });
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify(records.filter((record) => pks.includes(record.pk))));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    host: `127.0.0.1:${server.address().port}`,
+    requests: requests,
+    stop: () => new Promise((resolve) => server.close(resolve))
+  };
+}
+
+async function run_cron_script(script, database_port, ars_host) {
+  const config_dir = mkdtempSync(join(tmpdir(), "ui-be-e2e-"));
+  const override_file = join(config_dir, "override.json");
+  writeFileSync(override_file, JSON.stringify({
+    pg_host: "127.0.0.1",
+    db_conn: { ssl: false },
+    storage: { pg: { port: database_port } },
+    ars_endpoint: { protocol: "http", host: ars_host, notification_uri: "/ars/api/get_status" }
+  }));
+  try {
+    return await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath,
+        [`utilities/node/${script}.mjs`, _BASE_CONFIG, override_file], { cwd: _REPO_ROOT });
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (chunk) => { stdout += chunk; });
+      child.stderr.on("data", (chunk) => { stderr += chunk; });
+      child.on("error", reject);
+      child.on("close", (exit_code) => resolve({ exit_code: exit_code, stdout: stdout, stderr: stderr }));
+    });
+  } finally {
+    rmSync(config_dir, { recursive: true, force: true });
+  }
+}
+
+async function _wait_until_ready(pool) {
+  const deadline = Date.now() + _READY_TIMEOUT_MS;
+  while (true) {
+    try {
+      await pool.query("SELECT 1");
+      return;
+    } catch (err) {
+      if (Date.now() > deadline) {
+        throw new Error(`Scratch database was not ready after ${_READY_TIMEOUT_MS} ms: ${err.message}`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, _READY_POLL_MS));
+    }
+  }
+}
+
+function _remove_container(container) {
+  try {
+    execFileSync("docker", ["rm", "--force", container], { stdio: "pipe" });
+  } catch (err) {
+    return;
+  }
+}
