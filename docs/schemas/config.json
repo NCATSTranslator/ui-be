@@ -27,6 +27,16 @@
         },
         "description": "Publication metadata (annotator) service used by the frontend"
       },
+      "summarizer": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "description": "Path of the ui-be route that streams a result summary"
+          }
+        },
+        "description": "Result summary route used by the frontend; absent when no summarizer is configured"
+      },
       "social_providers": {
         "type": "object",
         "description": "Social authentication providers configuration"
