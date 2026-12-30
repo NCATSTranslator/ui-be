@@ -31,6 +31,7 @@ class LoginController {
       codeVerifier: codeVerifier
     });
     if (!stateData) {
+      wutil.log_internal_server_error(req, `Error creating login state session`);
       return wutil.send_internal_server_error(res, `Error creating login state session`);
     }
     const unaConfig = this.config.auth.social_providers.una;
@@ -66,6 +67,7 @@ class LoginController {
       case AuthService.LOGIN_STATE_VALID:
         break; // Good: continue with the login flow.
       default:
+        wutil.log_internal_server_error(req, `Unexpected login state status: ${loginData.status}`);
         return wutil.send_internal_server_error(res, `Unexpected login state status: `)
     }
 

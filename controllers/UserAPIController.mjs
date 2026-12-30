@@ -24,6 +24,7 @@ class UserAPIController {
     if (session_data && session_data.user) {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(session_data.user);
     } else {
+      wutil.log_internal_server_error(req, 'Server error: couldn\'t find attached user');
       wutil.send_internal_server_error(res, 'Server error: couldn\'t find attached user');
     }
   }
@@ -67,6 +68,7 @@ class UserAPIController {
     try {
       const result = await this.user_service.createUserApiKey(user_id, name, time_expires);
       if (result === null) {
+        wutil.log_internal_server_error(req, 'Failed to create API key');
         return wutil.send_internal_server_error(res, 'Failed to create API key');
       }
       return res.status(cmn.HTTP_CODE.SUCCESS).json({
@@ -203,6 +205,7 @@ class UserAPIController {
       const result = await this.user_service.updateUserSaveBatch(database_updates);
       return res.status(cmn.HTTP_CODE.SUCCESS).json(result);
     } catch (err) {
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, `Error commiting projects updates to database. Got: ${err}`);
     }
   }
