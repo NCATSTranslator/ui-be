@@ -131,6 +131,11 @@ if (MOCK_USER !== null) {
 }
 logger.info(SERVER_CONFIG, "Server configuration");
 
+// TODO: Process lifecycle is unhandled.
+//   - The Postgres pools have no 'error' listener, so a lost idle connection crashes the process.
+//   - There is no uncaughtException handler, so the last output of a crash is a plain-text stack trace.
+//   - There is no SIGTERM/SIGINT drain, and entrypoint.sh starts node without exec, so node never
+//     receives SIGTERM in the container.
 httpserver.start_server(SERVER_CONFIG, {
   translatorService: TRANSLATOR_SERVICE,
   authService: AUTH_SERVICE,
