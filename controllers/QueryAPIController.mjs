@@ -200,7 +200,7 @@ class QueryAPIController {
       const trapi_query = this.translator_service.inputToQuery(query_request);
       const submit_resp = await this.translator_service.submitQuery(trapi_query);
       const pk = trapi.get_pk(submit_resp);
-      if (!pk) throw new Error(`ARS query submission response has no PK: ${submit_resp}`);
+      if (!pk) throw new Error('ARS query submission response has no PK');
       req.log.info({ query_request: query_request, pk: pk }, 'query_submitted');
       const query = await this.query_service.createQuery(pk, req.body);
       if (!query) throw new Error(`Failed to create query with PK: ${pk}`);
@@ -282,6 +282,7 @@ class QueryAPIController {
       const trapi_query = this.translator_service.inputToQuery(req.body);
       const submit_resp = await this.translator_service.submitQuery(trapi_query);
       const pk = trapi.get_pk(submit_resp);
+      if (!pk) throw new Error('ARS query submission response has no PK');
       req.log.info({ query_request: query_request, pk: pk }, 'query_submitted');
       if (user_id !== null) {
         const query = await this.query_service.createQuery(pk, req.body);

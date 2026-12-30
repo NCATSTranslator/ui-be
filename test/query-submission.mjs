@@ -184,6 +184,21 @@ async function test_logged_in_polling_submit_creates_the_user_query() {
   }], 'a logged in polling submission must create a user query owned by the session user');
 }
 
+async function test_polling_submit_without_a_pk_fails() {
+  const { controller, calls } = make_fixture(false);
+  controller.translator_service.submitQuery = async () => ({});
+  const res = make_res();
+  await controller.submit_query({
+    body: { type: 'drug', curie: 'MONDO:0005148', pid: null },
+    sessionData: { status: auth.SESSION_VALID, user: { id: 'u1' }, session: { token: 't1' } },
+    log: { info() {}, error() {} }
+  }, res);
+
+  ast.strictEqual(res.code, 500, 'a polling submission the ARS answers without a pk must fail');
+  ast.deepStrictEqual(calls.created, [], 'a submission without a pk must not create a query');
+  ast.deepStrictEqual(calls.user_queries, [], 'a submission without a pk must not create a user query');
+}
+
 async function test_query_submission() {
   await test_anonymous_submit_creates_only_the_query();
   await test_logged_in_submit_creates_the_user_query();
@@ -192,4 +207,5 @@ async function test_query_submission() {
   await test_logged_in_submit_to_a_project_adds_the_pk();
   await test_anonymous_polling_submit_creates_no_user_query();
   await test_logged_in_polling_submit_creates_the_user_query();
+  await test_polling_submit_without_a_pk_fails();
 }
