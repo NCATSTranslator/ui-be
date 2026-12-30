@@ -410,6 +410,164 @@ const cases = [
         }
       ]
     }
+  },
+  {
+    name: "a running query not updated for 6 minutes that the ARS still reports as running is timed out",
+    queries: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "running",
+        minutes_since_update: 6,
+        metadata: { aras: ["ara-a"] }
+      }
+    ],
+    ars_records: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "Running",
+        merged_list: [["mv-1", "ara-a"]],
+        stats: null
+      }
+    ],
+    expected: {
+      run: { exit_code: 0, stdout: "Timed out 1 queries\n", stderr: "" },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "error",
+          metadata: { aras: ["ara-a"], error_details: { reason: "timeout" } },
+          was_updated: true
+        }
+      ]
+    }
+  },
+  {
+    name: "a running query not updated for 6 minutes that the ARS reports as done is completed, not timed out",
+    queries: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "running",
+        minutes_since_update: 6,
+        metadata: { aras: ["ara-a"] }
+      }
+    ],
+    ars_records: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "Done",
+        merged_list: [["mv-2", "ara-b"], ["mv-1", "ara-a"]],
+        stats: { results: 7, auxiliary_graphs: 3 }
+      }
+    ],
+    expected: {
+      run: { exit_code: 0, stdout: "Updated 1 rows\n", stderr: "" },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "complete",
+          metadata: { aras: ["ara-a", "ara-b"], stats: { result_count: 7, aux_graph_count: 3 } },
+          was_updated: true
+        }
+      ]
+    }
+  },
+  {
+    name: "a running query not updated for 6 minutes that the ARS returns no record for is timed out",
+    queries: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "running",
+        minutes_since_update: 6,
+        metadata: { aras: ["ara-a"] }
+      }
+    ],
+    ars_records: [],
+    expected: {
+      run: { exit_code: 0, stdout: "Timed out 1 queries\n", stderr: "" },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "error",
+          metadata: { aras: ["ara-a"], error_details: { reason: "timeout" } },
+          was_updated: true
+        }
+      ]
+    }
+  },
+  {
+    name: "a running query not updated for 6 minutes that the ARS reports a null status for is timed out",
+    queries: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "running",
+        minutes_since_update: 6,
+        metadata: { aras: ["ara-a"] }
+      }
+    ],
+    ars_records: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: null,
+        merged_list: null,
+        stats: null
+      }
+    ],
+    expected: {
+      run: { exit_code: 0, stdout: "Timed out 1 queries\n", stderr: "" },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "error",
+          metadata: { aras: ["ara-a"], error_details: { reason: "timeout" } },
+          was_updated: true
+        }
+      ]
+    }
+  },
+  {
+    name: "a running query not updated for 6 minutes that the ARS reports more ARAs for is updated, not timed out",
+    queries: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "running",
+        minutes_since_update: 6,
+        metadata: { aras: ["ara-a"] }
+      }
+    ],
+    ars_records: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "Running",
+        merged_list: [["mv-2", "ara-b"], ["mv-1", "ara-a"]],
+        stats: null
+      }
+    ],
+    expected: {
+      run: { exit_code: 0, stdout: "Updated 1 rows\n", stderr: "" },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "running",
+          metadata: { aras: ["ara-a", "ara-b"] },
+          was_updated: true
+        }
+      ]
+    }
   }
 ];
 
@@ -448,6 +606,33 @@ try {
     } finally {
       await ars.stop();
     }
+  }
+
+  console.log("\nmore than 200 stale queries are asked about in batches of 200");
+  await database.pool.query("TRUNCATE queries, query_to_user RESTART IDENTITY;");
+  const batch_records = [];
+  for (let i = 1; i <= 201; i++) {
+    const pk = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+    await database.pool.query(`
+      INSERT INTO queries (pk, status, time_updated, metadata)
+      VALUES ($1, 'running', NOW() - INTERVAL '3 minutes', '{"aras": []}');`, [pk]);
+    batch_records.push({ pk: pk, status: "Done", merged_list: [["mv-1", "ara-a"]], stats: null });
+  }
+  const batch_ars = await start_fake_ars(batch_records);
+  try {
+    const run = await run_cron_script("reconcile-query-state", database.port, batch_ars.host);
+    const stored = await database.pool.query(`
+      SELECT status, metadata, COUNT(*)::int AS count
+      FROM queries
+      GROUP BY status, metadata;`);
+    check(run, { exit_code: 0, stdout: "Updated 201 rows\n", stderr: "" }, "exit code and output");
+    check(batch_ars.requests.map((request) => request.pks.length), [200, 1],
+      "sizes of the requests the ARS received");
+    check(new Set(batch_ars.requests.flatMap((request) => request.pks)).size, 201,
+      "distinct queries the ARS was asked about");
+    check(stored.rows, [{ status: "complete", metadata: { aras: ["ara-a"] }, count: 201 }], "stored queries");
+  } finally {
+    await batch_ars.stop();
   }
 } catch (err) {
   fail(`unexpected error: ${err.stack}`);
