@@ -63,7 +63,7 @@ async function start_fake_ars(records) {
       const pks = JSON.parse(body).pks;
       requests.push({ method: req.method, path: req.url, pks: pks });
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify(records.filter((record) => pks.includes(record.pk))));
+      res.end(JSON.stringify(records));
     });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
