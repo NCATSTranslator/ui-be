@@ -179,7 +179,6 @@ class QueryAPIController {
   }
 
   async _submit_query_via_pubsub(req, res, _next) {
-    this._log_query_submission_request(req);
     if (!this._is_valid_query_submission_request(req)) {
       return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, 'Malformed request');
     }
@@ -197,14 +196,12 @@ class QueryAPIController {
           throw new Error(`Submitted query includes unknown PID: ${pid}`);
         }
         project = projects[0];
-        req.log.info({project: project});
       }
       const trapi_query = this.translator_service.inputToQuery(query_request);
-      req.log.info({query: trapi_query});
       const submit_resp = await this.translator_service.submitQuery(trapi_query);
-      req.log.info({arsqueryresp: submit_resp});
       const pk = trapi.get_pk(submit_resp);
       if (!pk) throw new Error(`ARS query submission response has no PK: ${submit_resp}`);
+      req.log.info({ query_request: query_request, pk: pk }, 'query_submitted');
       const query = await this.query_service.createQuery(pk, req.body);
       if (!query) throw new Error(`Failed to create query with PK: ${pk}`);
       //TODO: verify subscribe response
@@ -264,7 +261,6 @@ class QueryAPIController {
   }
 
   async _submit_query_via_polling(req, res, _next) {
-    this._log_query_submission_request(req);
     if (!this._is_valid_query_submission_request(req)) {
       return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, 'Malformed request');
     }
@@ -281,13 +277,12 @@ class QueryAPIController {
         if (!projects) {
           throw new Error(`Submitted query includes unknown PID: ${pid}`);
         }
-        req.log.info({projects: projects});
         project = projects[0];
       }
       const trapi_query = this.translator_service.inputToQuery(req.body);
       const submit_resp = await this.translator_service.submitQuery(trapi_query);
-      req.log.info({ltype: 'query-submission', query_params: req.body, ars_response: submit_resp}, 'Query submission and response');
       const pk = trapi.get_pk(submit_resp);
+      req.log.info({ query_request: query_request, pk: pk }, 'query_submitted');
       if (user_id !== null) {
         const query = await this.query_service.createQuery(pk, req.body);
         const user_query = await this.user_service.create_user_query(user_id, query);
@@ -387,10 +382,6 @@ class QueryAPIController {
     user_saved_data = await this.user_service.updateUserSave(user_saved_data, is_deleted);
     if (!user_saved_data) throw Error('PANIC: Database failed to update user query but did not throw');
     return user_saved_data;
-  }
-
-  _log_query_submission_request(req) {
-    req.log.info({reqBody: req.body});
   }
 
   _query_service_msg_to_http_code(msg) {
