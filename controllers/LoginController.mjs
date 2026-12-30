@@ -101,7 +101,6 @@ class LoginController {
     } else if (!expired_session) {
       req.log.error({ session_id: session.id }, 'logout_failed_to_expire_session');
     }
-    req.log.info(`Logout successful, redirecting to /`);
     return res.redirect(302, `/`);
   }
 }

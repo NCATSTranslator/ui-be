@@ -405,54 +405,6 @@ class AuthService {
     return this.sessionStore.expireSessionByToken(token);
   }
 
-  async validateAuthSessionToken(token) {
-    let tokenRefreshed = false;
-    if (!token || !this.isTokenSyntacticallyValid(token)) {
-      logger.error(`%% %% %% no cookie found`);
-      throw new CookieNotFoundError();
-    }
-    logger.error(`%% %% %% we get cookie: ${token}`);
-
-    let session = await this.retrieveSessionByToken(token);
-
-    if (!session) {
-      logger.error(`%% %% %% no session found for ${token}`);
-      throw new SessionNotFoundError(cookie);
-    }
-    logger.error(`%% %% %% we get session: ${JSON.stringify(session)}`);
-
-    if (!session.user_id || session.force_kill) {
-      logger.error(`%% %% %% no user found for ${JSON.stringify(session)} or else force killed`);
-      throw new SessionNotUsableError(token, session.id);
-    }
-    const user = await this.getUserById(session.user_id);
-    if (!user) {
-      logger.error(`%% %% %% no user found`);
-      throw new NoUserForSessionError(token, session.id);
-    } else if (user.deleted) {
-      logger.error(`%% %% %% User deleted`);
-      throw new UserDeletedError(user.id);
-    } else if (this.isSessionExpired(session)) {
-      logger.error(`%% %% %% Session expired: ${JSON.stringify(session)}`);
-      throw new SessionExpiredError(token, session.id);
-    } else if (this.isTokenExpired(session)) {
-      logger.error(`%% %% %% Token expired, refreshing: ${JSON.stringify(session)}`);
-      session = await this.refreshSessionToken(session);
-      tokenRefreshed = true;
-    } else {
-      // Valid session - update time
-      logger.error(`%% %% %% session good, udpating time: ${JSON.stringify(session)}`);
-      session = await this.updateSessionTime(session);
-    }
-
-    return {
-      user: user,
-      session: session,
-      tokenRefreshed: tokenRefreshed
-    };
-  }
-
-
 }
 
 /*

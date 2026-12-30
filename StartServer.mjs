@@ -40,6 +40,7 @@ const SERVER_CONFIG = await (async function() {
   }
   return bootstrapConfig(basefile, overrides);
 })();
+logger.level = SERVER_CONFIG.log_level;
 
 await load_biolink(SERVER_CONFIG.biolink);
 await load_trapi(SERVER_CONFIG.trapi);

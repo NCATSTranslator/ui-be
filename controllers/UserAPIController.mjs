@@ -422,7 +422,6 @@ class UserAPIController {
     const user_id = wutil.request_to_user_id(req);
     const canvas_ids = req.body;
     if (!cmn.is_array(canvas_ids) || !canvas_ids.every((id) => Number.isInteger(id))) {
-      req.log.warn(`Malformed canvas trash request: ${JSON.stringify(canvas_ids)}`);
       return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST,
         `Expected body to be a JSON array of canvas IDs. Got: ${JSON.stringify(canvas_ids)}`);
     }
@@ -439,7 +438,6 @@ class UserAPIController {
     const user_id = wutil.request_to_user_id(req);
     const canvas_ids = req.body;
     if (!cmn.is_array(canvas_ids) || !canvas_ids.every((id) => Number.isInteger(id))) {
-      req.log.warn(`Malformed canvas restore request: ${JSON.stringify(canvas_ids)}`);
       return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST,
         `Expected body to be a JSON array of canvas IDs. Got: ${JSON.stringify(canvas_ids)}`);
     }
@@ -617,7 +615,6 @@ class UserAPIController {
     try {
       const data = await this.user_service.get_node_data(user_id, canvas_id, entity_id);
       if (data === null) {
-        req.log.warn(`No node found for id ${entity_id} on canvas ${canvas_id}`);
         return wutil.send_error(res, cmn.HTTP_CODE.NOT_FOUND, `No node found for id ${entity_id} on canvas ${canvas_id}`);
       }
       return res.status(cmn.HTTP_CODE.SUCCESS).json(data);
@@ -634,7 +631,6 @@ class UserAPIController {
     try {
       const data = await this.user_service.get_edge_data(user_id, canvas_id, entity_id);
       if (data === null) {
-        req.log.warn(`No edge found for id ${entity_id} on canvas ${canvas_id}`);
         return wutil.send_error(res, cmn.HTTP_CODE.NOT_FOUND, `No edge found for id ${entity_id} on canvas ${canvas_id}`);
       }
       return res.status(cmn.HTTP_CODE.SUCCESS).json(data);
