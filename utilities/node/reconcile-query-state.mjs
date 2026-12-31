@@ -47,10 +47,11 @@ async function main(translator_service, query_service) {
 }
 
 if (is_main(import.meta.url)) {
-  const config = await load_config();
-  const translator_service = make_translator_service(config);
-  const query_service = make_query_service(config);
+  let query_service = null;
   try {
+    const config = await load_config();
+    const translator_service = make_translator_service(config);
+    query_service = make_query_service(config);
     const { update_count, timeout_count } = await main(translator_service, query_service);
     if (update_count > 0 || timeout_count > 0) {
       logger.info({ update_count: update_count, timeout_count: timeout_count }, "queries_reconciled");
@@ -59,6 +60,8 @@ if (is_main(import.meta.url)) {
     logger.error({ err: err }, "query_reconcile_failed");
     process.exitCode = 1;
   } finally {
-    await query_service.stop();
+    if (query_service !== null) {
+      await query_service.stop();
+    }
   }
 }

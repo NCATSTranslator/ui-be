@@ -52,21 +52,24 @@ function _parse_max_expired_percent(text) {
 }
 
 if (is_main(import.meta.url)) {
-  const { values: options, positionals: file_args } = parseArgs({
-    options: { "max-expired-percent": { type: "string", default: _DEFAULT_MAX_EXPIRED_PERCENT } },
-    allowPositionals: true
-  });
-  const max_expired_percent = _parse_max_expired_percent(options["max-expired-percent"]);
-  const config = await load_config(file_args);
-  const translator_service = make_translator_service(config);
-  const query_service = make_query_service(config);
+  let query_service = null;
   try {
+    const { values: options, positionals: file_args } = parseArgs({
+      options: { "max-expired-percent": { type: "string", default: _DEFAULT_MAX_EXPIRED_PERCENT } },
+      allowPositionals: true
+    });
+    const max_expired_percent = _parse_max_expired_percent(options["max-expired-percent"]);
+    const config = await load_config(file_args);
+    const translator_service = make_translator_service(config);
+    query_service = make_query_service(config);
     const expire_count = await main(translator_service, query_service, max_expired_percent);
     logger.info({ expire_count: expire_count }, "queries_expired");
   } catch (err) {
     logger.error({ err: err }, "query_expire_failed");
     process.exitCode = 1;
   } finally {
-    await query_service.stop();
+    if (query_service !== null) {
+      await query_service.stop();
+    }
   }
 }

@@ -573,6 +573,34 @@ try {
       stderr: ""
     },
     "exit code and failure output");
+
+  console.log("\nmore config arguments than the script accepts fail the run and delete no query");
+  await empty_tables(database.pool);
+  await database.pool.query(`
+    INSERT INTO queries (pk, time_created)
+    VALUES ('00000000-0000-4000-8000-000000000001', NOW() - INTERVAL '31 days');`);
+  const unconfigured_run = await run_cron_script("purge-unowned-queries", database.port, "127.0.0.1:1",
+    ["unexpected-argument"]);
+  const kept_queries = await database.pool.query("SELECT pk FROM queries;");
+  check(
+    {
+      exit_code: unconfigured_run.exit_code,
+      log_lines: read_log_lines(unconfigured_run.stdout),
+      stderr: unconfigured_run.stderr
+    },
+    {
+      exit_code: 1,
+      log_lines: [
+        {
+          level: 50,
+          msg: "query_purge_failed",
+          err: { type: "Error", message: "Unsupported number of config file args (3) at startup. Exiting." }
+        }
+      ],
+      stderr: ""
+    },
+    "exit code and output");
+  check(kept_queries.rows, [{ pk: "00000000-0000-4000-8000-000000000001" }], "stored queries");
 } catch (err) {
   fail(`unexpected error: ${err.stack}`);
 } finally {

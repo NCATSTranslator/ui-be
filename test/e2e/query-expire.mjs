@@ -687,14 +687,18 @@ try {
   try {
     const run = await run_cron_script("expire-queries", database.port, unasked_ars.host,
       ["--max-expired-percent", "half"]);
-    check(
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
       {
-        exit_code: run.exit_code,
-        stdout: run.stdout,
-        has_error_message: run.stderr.includes(
-          "Error: --max-expired-percent must be a number from 0 to 100, but got: half\n")
+        exit_code: 1,
+        log_lines: [
+          {
+            level: 50,
+            msg: "query_expire_failed",
+            err: { type: "Error", message: "--max-expired-percent must be a number from 0 to 100, but got: half" }
+          }
+        ],
+        stderr: ""
       },
-      { exit_code: 1, stdout: "", has_error_message: true },
       "exit code and output");
     check(unasked_ars.requests, [], "requests the ARS received");
     check(await read_queries(database.pool),
@@ -702,6 +706,40 @@ try {
       "stored queries");
   } finally {
     await unasked_ars.stop();
+  }
+
+  console.log("\nmore config arguments than the script accepts fail the run before the ARS is asked");
+  await store_queries(database.pool, [
+    { pk: "00000000-0000-4000-8000-000000000001", status: "complete", minutes_since_update: 60, metadata: {} }
+  ]);
+  const unconfigured_ars = await start_fake_ars(async () => ({
+    status: 200,
+    body: JSON.stringify([
+      { pk: "00000000-0000-4000-8000-000000000001", status: null, merged_list: null, stats: null }
+    ])
+  }));
+  try {
+    const run = await run_cron_script("expire-queries", database.port, unconfigured_ars.host,
+      ["unexpected-argument"]);
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
+      {
+        exit_code: 1,
+        log_lines: [
+          {
+            level: 50,
+            msg: "query_expire_failed",
+            err: { type: "Error", message: "Unsupported number of config file args (3) at startup. Exiting." }
+          }
+        ],
+        stderr: ""
+      },
+      "exit code and output");
+    check(unconfigured_ars.requests, [], "requests the ARS received");
+    check(await read_queries(database.pool),
+      [{ pk: "00000000-0000-4000-8000-000000000001", status: "complete", metadata: {}, was_updated: false }],
+      "stored queries");
+  } finally {
+    await unconfigured_ars.stop();
   }
 
   const paged_queries = [];
