@@ -67,7 +67,6 @@
   "google_tag_manager_id": "GTM-5SGQTGPF",
   "_load_frontend": "configurations/frontend/ci.json",
   "log_level": "debug",
-  "log_format": "common",
   "_load_auth": "configurations/auth/auth.ci.json",
   "_load_sessions": "configurations/sessions.json",
   "_load_logging": "configurations/logging.json",
