@@ -1,5 +1,5 @@
 import { createHarness } from "#test/lib/api-harness.mjs";
-import { empty_tables, run_cron_script, start_scratch_database } from "#test/lib/e2e-harness.mjs";
+import { empty_tables, read_log_lines, run_cron_script, start_scratch_database } from "#test/lib/e2e-harness.mjs";
 
 const { check, fail, finish } = createHarness();
 
@@ -19,7 +19,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 1 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 1 }], stderr: "" },
       queries: [],
       saved_data: [],
       query_views: [],
@@ -41,7 +41,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 0 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 0 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000001",
@@ -69,7 +69,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 0 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 0 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000001",
@@ -97,7 +97,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 0 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 0 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000001",
@@ -139,7 +139,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 1 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 1 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000002",
@@ -193,7 +193,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 4 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 4 }], stderr: "" },
       queries: [],
       saved_data: [],
       query_views: [],
@@ -215,7 +215,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 1 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 1 }], stderr: "" },
       queries: [],
       saved_data: [],
       query_views: [],
@@ -229,7 +229,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 0 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 0 }], stderr: "" },
       queries: [],
       saved_data: [],
       query_views: [],
@@ -257,7 +257,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 0 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 0 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000001",
@@ -297,7 +297,7 @@ const cases = [
     query_views: [],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 0 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 0 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000001",
@@ -342,7 +342,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 0 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 0 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000001",
@@ -387,7 +387,7 @@ const cases = [
     ],
     working_views: [],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 0 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 0 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000001",
@@ -445,7 +445,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Deleted 1 unowned queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_purged", delete_count: 1 }], stderr: "" },
       queries: [
         {
           pk: "00000000-0000-4000-8000-000000000002",
@@ -545,7 +545,8 @@ try {
       FROM query_working_view AS qwv
       LEFT JOIN queries AS q ON q.id = qwv.qid
       ORDER BY qwv.qid, qwv.uid;`);
-    check(run, expected.run, "exit code and output");
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr }, expected.run,
+      "exit code and output");
     check(stored_queries.rows, expected.queries, "stored queries and their owners");
     check(stored_saved_data.rows, expected.saved_data, "stored saved data");
     check(stored_query_views.rows, expected.query_views, "stored query views");
@@ -554,9 +555,24 @@ try {
 
   console.log("\nan unreachable database fails the run");
   const unreachable_run = await run_cron_script("purge-unowned-queries", "1", "127.0.0.1:1", []);
-  check({ exit_code: unreachable_run.exit_code, stderr: unreachable_run.stderr },
-    { exit_code: 1, stderr: "Error occurred: Error: connect ECONNREFUSED 127.0.0.1:1\n" },
-    "exit code and error output");
+  check(
+    {
+      exit_code: unreachable_run.exit_code,
+      failure_lines: read_log_lines(unreachable_run.stdout).filter((line) => line.msg === "query_purge_failed"),
+      stderr: unreachable_run.stderr
+    },
+    {
+      exit_code: 1,
+      failure_lines: [
+        {
+          level: 50,
+          msg: "query_purge_failed",
+          err: { type: "Error", message: "connect ECONNREFUSED 127.0.0.1:1" }
+        }
+      ],
+      stderr: ""
+    },
+    "exit code and failure output");
 } catch (err) {
   fail(`unexpected error: ${err.stack}`);
 } finally {
