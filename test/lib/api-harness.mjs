@@ -6,6 +6,7 @@
  * Override the target host with API_BASE_URL=... if the server is elsewhere.
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import { BYPASS_TEST_USER } from '../../mock/auth.mjs';
 
 export const BASE_URL = process.env.API_BASE_URL || 'http://localhost:8386';
@@ -20,6 +21,14 @@ export function createHarness() {
     console[cond ? 'log' : 'error'](`  ${cond ? '✓' : '✗'} ${msg}`);
     if (!cond) failures += 1;
   }
+  function check(actual, expected, msg) {
+    const same = isDeepStrictEqual(actual, expected);
+    ok(same, msg);
+    if (!same) {
+      console.error(`      actual:   ${JSON.stringify(actual)}`);
+      console.error(`      expected: ${JSON.stringify(expected)}`);
+    }
+  }
   function fail(msg) {
     console.error(`  ✗ ${msg}`);
     failures += 1;
@@ -28,7 +37,7 @@ export function createHarness() {
     console.log(failures === 0 ? '\nPASS\n' : `\nFAIL (${failures} check(s) failed)\n`);
     process.exit(failures === 0 ? 0 : 1);
   }
-  return { ok, fail, finish };
+  return { ok, check, fail, finish };
 }
 
 // When verbose, echo the server's raw response (status line + body) so it can be eyeballed.

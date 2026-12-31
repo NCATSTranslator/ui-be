@@ -1,8 +1,9 @@
-import { isDeepStrictEqual } from "node:util";
 import { createHarness } from "#test/lib/api-harness.mjs";
-import { run_cron_script, start_fake_ars, start_scratch_database } from "#test/lib/e2e-harness.mjs";
+import {
+  read_queries, run_cron_script, start_fake_ars, start_scratch_database, store_queries
+} from "#test/lib/e2e-harness.mjs";
 
-const { ok, fail, finish } = createHarness();
+const { check, fail, finish } = createHarness();
 
 const cases = [
   {
@@ -634,33 +635,6 @@ const ars_failure_cases = [
   }
 ];
 
-function check(actual, expected, message) {
-  const is_same = isDeepStrictEqual(actual, expected);
-  ok(is_same, message);
-  if (!is_same) {
-    console.error(`      actual:   ${JSON.stringify(actual)}`);
-    console.error(`      expected: ${JSON.stringify(expected)}`);
-  }
-}
-
-async function store_queries(pool, queries) {
-  await pool.query("TRUNCATE queries, query_to_user RESTART IDENTITY;");
-  for (const query of queries) {
-    await pool.query(`
-      INSERT INTO queries (pk, status, time_updated, metadata)
-      VALUES ($1, $2, NOW() - make_interval(mins => $3), $4);`,
-      [query.pk, query.status, query.minutes_since_update, query.metadata]);
-  }
-}
-
-async function read_queries(pool) {
-  const stored = await pool.query(`
-    SELECT pk, status, metadata, time_updated > NOW() - INTERVAL '1 minute' AS was_updated
-    FROM queries
-    ORDER BY pk;`);
-  return stored.rows;
-}
-
 console.log("# reconcile-query-state");
 let database = null;
 try {
@@ -670,7 +644,7 @@ try {
     await store_queries(database.pool, queries);
     const ars = await start_fake_ars(async () => ({ status: 200, body: JSON.stringify(ars_records) }));
     try {
-      const run = await run_cron_script("reconcile-query-state", database.port, ars.host);
+      const run = await run_cron_script("reconcile-query-state", database.port, ars.host, []);
       check(run, expected.run, "exit code and output");
       check(ars.requests, expected.ars_requests, "requests the ARS received");
       check(await read_queries(database.pool), expected.queries, "stored queries");
@@ -691,7 +665,7 @@ try {
   }
   const batch_ars = await start_fake_ars(async () => ({ status: 200, body: JSON.stringify(batch_records) }));
   try {
-    const run = await run_cron_script("reconcile-query-state", database.port, batch_ars.host);
+    const run = await run_cron_script("reconcile-query-state", database.port, batch_ars.host, []);
     const stored = await database.pool.query(`
       SELECT status, metadata, COUNT(*)::int AS count
       FROM queries
@@ -711,7 +685,7 @@ try {
     await store_queries(database.pool, queries);
     const ars = await start_fake_ars(async () => ars_answer);
     try {
-      const run = await run_cron_script("reconcile-query-state", database.port, ars.host);
+      const run = await run_cron_script("reconcile-query-state", database.port, ars.host, []);
       check({ exit_code: run.exit_code, stderr: run.stderr }, expected.run, "exit code and error output");
       check(ars.requests, expected.ars_requests, "requests the ARS received");
       check(await read_queries(database.pool), expected.queries, "stored queries");
@@ -729,7 +703,7 @@ try {
       metadata: { aras: ["ara-a"] }
     }
   ]);
-  const refused_run = await run_cron_script("reconcile-query-state", database.port, "127.0.0.1:1");
+  const refused_run = await run_cron_script("reconcile-query-state", database.port, "127.0.0.1:1", []);
   check({ exit_code: refused_run.exit_code, stderr: refused_run.stderr },
     {
       exit_code: 1,
@@ -770,7 +744,7 @@ try {
     };
   });
   try {
-    const run = await run_cron_script("reconcile-query-state", database.port, racing_ars.host);
+    const run = await run_cron_script("reconcile-query-state", database.port, racing_ars.host, []);
     check(run, { exit_code: 0, stdout: "", stderr: "" }, "exit code and output");
     check(racing_ars.requests,
       [{ method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }],
@@ -792,7 +766,7 @@ try {
   console.log("\nan unreachable database fails the run before the ARS is asked");
   const unasked_ars = await start_fake_ars(async () => ({ status: 200, body: "[]" }));
   try {
-    const run = await run_cron_script("reconcile-query-state", "1", unasked_ars.host);
+    const run = await run_cron_script("reconcile-query-state", "1", unasked_ars.host, []);
     check({ exit_code: run.exit_code, stderr: run.stderr },
       { exit_code: 1, stderr: "Error occurred: Error: connect ECONNREFUSED 127.0.0.1:1\n" },
       "exit code and error output");

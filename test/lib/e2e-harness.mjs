@@ -1,4 +1,4 @@
-export { start_scratch_database, start_fake_ars, run_cron_script }
+export { start_scratch_database, start_fake_ars, run_cron_script, store_queries, read_queries }
 
 import http from "node:http";
 import { execFileSync, spawn } from "node:child_process";
@@ -75,7 +75,7 @@ async function start_fake_ars(answer) {
   };
 }
 
-async function run_cron_script(script, database_port, ars_host) {
+async function run_cron_script(script, database_port, ars_host, script_args) {
   const config_dir = mkdtempSync(join(tmpdir(), "ui-be-e2e-"));
   const override_file = join(config_dir, "override.json");
   writeFileSync(override_file, JSON.stringify({
@@ -87,7 +87,7 @@ async function run_cron_script(script, database_port, ars_host) {
   try {
     return await new Promise((resolve, reject) => {
       const child = spawn(process.execPath,
-        [`utilities/node/${script}.mjs`, _BASE_CONFIG, override_file], { cwd: _REPO_ROOT });
+        [`utilities/node/${script}.mjs`, _BASE_CONFIG, override_file, ...script_args], { cwd: _REPO_ROOT });
       let stdout = "";
       let stderr = "";
       child.stdout.on("data", (chunk) => { stdout += chunk; });
@@ -98,6 +98,24 @@ async function run_cron_script(script, database_port, ars_host) {
   } finally {
     rmSync(config_dir, { recursive: true, force: true });
   }
+}
+
+async function store_queries(pool, queries) {
+  await pool.query("TRUNCATE queries, query_to_user RESTART IDENTITY;");
+  for (const query of queries) {
+    await pool.query(`
+      INSERT INTO queries (pk, status, time_updated, metadata)
+      VALUES ($1, $2, NOW() - make_interval(mins => $3), $4);`,
+      [query.pk, query.status, query.minutes_since_update, query.metadata]);
+  }
+}
+
+async function read_queries(pool) {
+  const stored = await pool.query(`
+    SELECT pk, status, metadata, time_updated > NOW() - INTERVAL '1 minute' AS was_updated
+    FROM queries
+    ORDER BY pk;`);
+  return stored.rows;
 }
 
 async function _wait_until_ready(pool) {
