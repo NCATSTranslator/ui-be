@@ -1,4 +1,4 @@
-export { start_scratch_database, start_fake_ars, run_cron_script, store_queries, read_queries }
+export { start_scratch_database, start_fake_ars, run_cron_script, empty_tables, store_queries, read_queries }
 
 import http from "node:http";
 import { execFileSync, spawn } from "node:child_process";
@@ -140,10 +140,14 @@ async function run_cron_script(script, database_port, ars_host, script_args) {
   }
 }
 
-async function store_queries(pool, queries) {
+async function empty_tables(pool) {
   await pool.query(`
     TRUNCATE queries, query_to_user, query_view, query_working_view, user_filter_state, user_saved_data, users
     RESTART IDENTITY;`);
+}
+
+async function store_queries(pool, queries) {
+  await empty_tables(pool);
   for (const query of queries) {
     await pool.query(`
       INSERT INTO queries (pk, status, time_updated, metadata)
