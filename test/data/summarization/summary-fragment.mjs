@@ -11,12 +11,14 @@ import {
   simple_kgraph,
   sourced_kgraph,
   dangling_object_kgraph,
+  with_support_kgraph,
   dead_support_kgraph
 } from "#test/data/summarization/kgraphs.mjs";
 import {
   SummaryFragment,
   SummaryFragmentEdges,
   MissingInforesError,
+  InvalidEdgeSourcesError,
   NodeBindingNotFoundError
 } from "#lib/summarization/summary-fragment.mjs";
 
@@ -44,6 +46,7 @@ const suite = {
   skip: {
     gen_knode_transforms: true,
     MissingInforesError: true,
+    InvalidEdgeSourcesError: true,
     NodeBindingNotFoundError: true
   }
 };
@@ -56,10 +59,15 @@ function _predicate_and_context_rules(kedge, context) {
   return [kedge.predicate, context.agent, context.infores, context.knowledge_level];
 }
 
-function _error_recording_knode_rules(knode, context) {
-  const agent_errors = context.errors[context.agent] ?? (context.errors[context.agent] = []);
-  agent_errors.push(knode.name);
-  return [];
+function _source_rules(kelement, context) {
+  return [context.source];
+}
+
+function _throwing_kedge_rules(kedge, context) {
+  throw Object.assign(new RangeError("rule exploded"), {
+    "stack": "RangeError: rule exploded\n"
+      + "    at some_rule (file:///srv/lib/summarization/property-rules.mjs:42:7)"
+  });
 }
 
 function _make_summary_edge(eid, edge_binding, is_root, inverted_id = null) {
@@ -83,7 +91,7 @@ function _merged_summary_edge(eid, edge_bindings, is_root, metadata_is_root = is
 function _test_answers_to_summary_fragments() {
   const eid = id.gen_eid("eb1", sourced_kgraph(), false, true);
   return test.make_function_test({
-    "rules-share-the-errors-accumulator": {
+    "one-fragment-per-result-across-answers": {
       "args": [
         [
           {
@@ -108,7 +116,7 @@ function _test_answers_to_summary_fragments() {
                 {
                   "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
                   "analyses": [
-                    { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+                    { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
                   ],
                   "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
                   "normalized_score": 0.7
@@ -138,7 +146,7 @@ function _test_answers_to_summary_fragments() {
                 {
                   "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
                   "analyses": [
-                    { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+                    { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
                   ],
                   "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
                   "normalized_score": 0.7
@@ -147,42 +155,39 @@ function _test_answers_to_summary_fragments() {
             }
           }
         ],
-        _error_recording_knode_rules,
+        _name_and_agent_rules,
         _predicate_and_context_rules,
         { "max_hops": 1, "replace_indirect_edges": false }
       ],
       "expected": [
-        [
-          {
-            "agents": ["infores:ara1"],
-            "paths": [new SummaryPath(["nb1", eid, "nb2"])],
-            "nodes": [
-              { "id": "nb1", "transforms": [] },
-              { "id": "nb2", "transforms": [] }
-            ],
-            "edges": {
-              "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
-              "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
-            },
-            "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-            "errors": {}
+        {
+          "agents": ["infores:aragorn"],
+          "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+          "nodes": [
+            { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+            { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+          ],
+          "edges": {
+            "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+            "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
           },
-          {
-            "agents": ["infores:ara1"],
-            "paths": [new SummaryPath(["nb1", eid, "nb2"])],
-            "nodes": [
-              { "id": "nb1", "transforms": [] },
-              { "id": "nb2", "transforms": [] }
-            ],
-            "edges": {
-              "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
-              "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
-            },
-            "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-            "errors": {}
-          }
-        ],
-        { "infores:ara1": ["node 1", "node 2", "node 1", "node 2"] }
+          "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+          "errors": []
+        },
+        {
+          "agents": ["infores:aragorn"],
+          "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+          "nodes": [
+            { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+            { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+          ],
+          "edges": {
+            "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+            "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
+          },
+          "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+          "errors": []
+        }
       ]
     },
     "no-answers": {
@@ -192,12 +197,13 @@ function _test_answers_to_summary_fragments() {
         _predicate_and_context_rules,
         { "max_hops": 1, "replace_indirect_edges": false }
       ],
-      "expected": [[], {}]
+      "expected": []
     }
   });
 }
 
 function _test_answer_to_fragments() {
+  const eid = id.gen_eid("eb1", sourced_kgraph(), false, true);
   return test.make_function_test({
     "no-results-key": {
       "args": [
@@ -226,8 +232,7 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
       "expected": []
     },
@@ -257,8 +262,7 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
       "expected": []
     },
@@ -284,7 +288,7 @@ function _test_answer_to_fragments() {
               {
                 "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
                 "analyses": [
-                  { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+                  { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
                 ],
                 "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
                 "normalized_score": 0.7
@@ -297,12 +301,11 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
       "expected": trapi._MissingKnowledgeGraphError
     },
-    "error-only-result-is-dropped": {
+    "error-only-result-is-kept": {
       "args": [
         {
           "message": {
@@ -339,10 +342,110 @@ function _test_answer_to_fragments() {
           "kedge_rules": _predicate_and_context_rules,
           "max_path_len": 3,
           "replace_indirect_edges": false
-        },
-        {}
+        }
       ],
-      "expected": []
+      "expected": [
+        {
+          "agents": [],
+          "paths": [],
+          "nodes": [],
+          "edges": { "base": {}, "updates": [] },
+          "scores": {},
+          "errors": [
+            {
+              "dropped": "analysis",
+              "reason": "analysis_has_no_resource_id",
+              "agent": "unknown",
+              "item": { "result_index": 0, "analysis_index": 0, "result_node": "nb1" }
+            },
+            {
+              "dropped": "result",
+              "reason": "result_has_no_paths",
+              "agent": "unknown",
+              "item": { "result_index": 0, "result_node": "nb1" }
+            }
+          ]
+        }
+      ]
+    },
+    "result-index-identifies-the-dropped-result": {
+      "args": [
+        {
+          "message": {
+            "query_graph": {
+              "nodes": {
+                "sn": { "categories": ["biolink:ChemicalEntity"] },
+                "on": { "categories": ["biolink:Disease"], "ids": ["MONDO:0008029"] }
+              },
+              "edges": {
+                "t_edge": {
+                  "subject": "sn",
+                  "object": "on",
+                  "predicates": ["biolink:treats"],
+                  "knowledge_type": "inferred"
+                }
+              }
+            },
+            "knowledge_graph": sourced_kgraph(),
+            "auxiliary_graphs": {},
+            "results": [
+              {
+                "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+                "analyses": [
+                  { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+                ],
+                "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+                "normalized_score": 0.7
+              },
+              {
+                "node_bindings": { "on": { "ids": ["nb2"] } },
+                "analyses": [
+                  { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+                ],
+                "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+                "normalized_score": 0.7
+              }
+            ]
+          }
+        },
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        }
+      ],
+      "expected": [
+        {
+          "agents": ["infores:aragorn"],
+          "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+          "nodes": [
+            { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+            { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+          ],
+          "edges": {
+            "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+            "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
+          },
+          "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+          "errors": []
+        },
+        {
+          "agents": ["unknown"],
+          "paths": [],
+          "nodes": [],
+          "edges": { "base": {}, "updates": [] },
+          "scores": {},
+          "errors": [
+            {
+              "dropped": "result",
+              "reason": "node_binding_missing",
+              "agent": "unknown",
+              "item": { "result_index": 1, "query_node": "sn" }
+            }
+          ]
+        }
+      ]
     }
   });
 }
@@ -356,7 +459,7 @@ function _test_result_to_fragment() {
         {
           "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
           "analyses": [
-            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+            { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
           ],
           "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
           "normalized_score": 0.7
@@ -371,22 +474,21 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["infores:ara1"],
+        "agents": ["infores:aragorn"],
         "paths": [new SummaryPath(["nb1", eid, "nb2"])],
         "nodes": [
-          { "id": "nb1", "transforms": ["node 1", "infores:ara1"] },
-          { "id": "nb2", "transforms": ["node 2", "infores:ara1"] }
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
         ],
         "edges": {
           "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
-          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
+          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
         },
         "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-        "errors": {}
+        "errors": []
       }
     },
     "multiple-analyses-are-merged": {
@@ -394,8 +496,8 @@ function _test_result_to_fragment() {
         {
           "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
           "analyses": [
-            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
-            { "resource_id": "infores:ara2", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+            { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+            { "resource_id": "infores:biothings-explorer", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
           ],
           "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
           "normalized_score": 0.7
@@ -410,27 +512,26 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["infores:ara1", "infores:ara2"],
+        "agents": ["infores:aragorn", "infores:biothings-explorer"],
         "paths": [new SummaryPath(["nb1", eid, "nb2"]), new SummaryPath(["nb1", eid, "nb2"])],
         "nodes": [
-          { "id": "nb1", "transforms": ["node 1", "infores:ara1"] },
-          { "id": "nb2", "transforms": ["node 2", "infores:ara1"] },
-          { "id": "nb1", "transforms": ["node 1", "infores:ara2"] },
-          { "id": "nb2", "transforms": ["node 2", "infores:ara2"] }
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] },
+          { "id": "nb1", "transforms": ["node 1", "infores:biothings-explorer"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:biothings-explorer"] }
         ],
         "edges": {
           "base": { [eid]: _merged_summary_edge(eid, ["eb1", "eb1"], true) },
           "updates": [
-            { "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] },
-            { "id": eid, "transforms": ["biolink:treats", "infores:ara2", "infores:gtopdb", "trusted"] }
+            { "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] },
+            { "id": eid, "transforms": ["biolink:treats", "infores:biothings-explorer", "infores:gtopdb", "trusted"] }
           ]
         },
         "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-        "errors": {}
+        "errors": []
       }
     },
     "multiple-pathfinder-analyses-are-merged": {
@@ -438,8 +539,8 @@ function _test_result_to_fragment() {
         {
           "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
           "analyses": [
-            { "resource_id": "infores:ara1", "path_bindings": { "pb1": { "ids": ["ax1"] } }, "score": 0.9 },
-            { "resource_id": "infores:ara2", "path_bindings": { "pb1": { "ids": ["ax2"] } }, "score": 0.4 }
+            { "resource_id": "infores:aragorn", "path_bindings": { "pb1": { "ids": ["ax1"] } }, "score": 0.9 },
+            { "resource_id": "infores:biothings-explorer", "path_bindings": { "pb1": { "ids": ["ax2"] } }, "score": 0.4 }
           ],
           "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
           "normalized_score": 0.7
@@ -457,30 +558,29 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["infores:ara1", "infores:ara2"],
+        "agents": ["infores:aragorn", "infores:biothings-explorer"],
         "paths": [
           { "id": pid, "score": 0.9, "subgraph": ["nb1", eid, "nb2"], "aras": [] },
           { "id": pid, "score": 0.4, "subgraph": ["nb1", eid, "nb2"], "aras": [] }
         ],
         "nodes": [
-          { "id": "nb1", "transforms": ["node 1", "infores:ara1"] },
-          { "id": "nb2", "transforms": ["node 2", "infores:ara1"] },
-          { "id": "nb1", "transforms": ["node 1", "infores:ara2"] },
-          { "id": "nb2", "transforms": ["node 2", "infores:ara2"] }
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] },
+          { "id": "nb1", "transforms": ["node 1", "infores:biothings-explorer"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:biothings-explorer"] }
         ],
         "edges": {
           "base": { [eid]: _merged_summary_edge(eid, ["eb1", "eb2"], true) },
           "updates": [
-            { "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] },
-            { "id": eid, "transforms": ["biolink:treats", "infores:ara2", "infores:arax", "inferred"] }
+            { "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] },
+            { "id": eid, "transforms": ["biolink:treats", "infores:biothings-explorer", "infores:arax", "inferred"] }
           ]
         },
         "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
-        "errors": {}
+        "errors": []
       }
     },
     "error-analysis-gets-no-score": {
@@ -503,24 +603,37 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["unknown"],
+        "agents": [],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "unknown": ["Expected analysis to have resource_id"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_has_no_resource_id",
+            "agent": "unknown",
+            "item": { "analysis_index": 0, "result_node": "nb1" }
+          },
+          {
+            "dropped": "result",
+            "reason": "result_has_no_paths",
+            "agent": "unknown",
+            "item": { "result_node": "nb1" }
+          }
+        ]
       }
     },
-    "missing-start-binding": {
+    "dropped-analysis-is-identified-by-index": {
       "args": [
         {
-          "node_bindings": { "on": { "ids": ["nb2"] } },
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
           "analyses": [
-            { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+            { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+            { "resource_id": "infores:biothings-explorer", "edge_bindings": { "ab1": { "ids": ["eb-missing"] } } }
           ],
           "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
           "normalized_score": 0.7
@@ -535,7 +648,140 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn", "infores:biothings-explorer"],
+        "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+        "nodes": [
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+        ],
+        "edges": {
+          "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
+        },
+        "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_not_in_knowledge_graph",
+            "agent": "infores:biothings-explorer",
+            "item": { "analysis_index": 1, "result_node": "nb1", "edge": "eb-missing" }
+          }
+        ]
+      }
+    },
+    "analysis-with-no-resource-id-is-not-credited": {
+      "args": [
+        {
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+          "analyses": [
+            { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+            { "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+          ],
+          "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+          "normalized_score": 0.7
+        },
+        sourced_kgraph(),
         {},
+        "sn",
+        "on",
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+        "nodes": [
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+        ],
+        "edges": {
+          "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
+        },
+        "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_has_no_resource_id",
+            "agent": "unknown",
+            "item": { "analysis_index": 1, "result_node": "nb1" }
+          }
+        ]
+      }
+    },
+    "analysis-from-unknown-agent-is-not-credited": {
+      "args": [
+        {
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+          "analyses": [
+            { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+            { "resource_id": "infores:not-a-real-ara", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+          ],
+          "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+          "normalized_score": 0.7
+        },
+        sourced_kgraph(),
+        {},
+        "sn",
+        "on",
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+        "nodes": [
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+        ],
+        "edges": {
+          "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
+        },
+        "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_has_unknown_resource_id",
+            "agent": "infores:not-a-real-ara",
+            "item": { "analysis_index": 1, "result_node": "nb1" }
+          }
+        ]
+      }
+    },
+    "missing-start-binding": {
+      "args": [
+        {
+          "node_bindings": { "on": { "ids": ["nb2"] } },
+          "analyses": [
+            { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+          ],
+          "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+          "normalized_score": 0.7
+        },
+        sourced_kgraph(),
+        {},
+        "sn",
+        "on",
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
         new Map()
       ],
       "expected": {
@@ -544,7 +790,99 @@ function _test_result_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "unknown": ['Node binding not found for "sn"'] }
+        "errors": [
+          {
+            "dropped": "result",
+            "reason": "node_binding_missing",
+            "agent": "unknown",
+            "item": { "query_node": "sn" }
+          }
+        ]
+      }
+    },
+    "path-less-result-is-recorded": {
+      "args": [
+        {
+          "node_bindings": { "sn": { "ids": ["nb1"] }, "on": { "ids": ["nb2"] } },
+          "analyses": [
+            { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb2"] } } }
+          ],
+          "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+          "normalized_score": 0.7
+        },
+        with_support_kgraph(),
+        {},
+        "sn",
+        "on",
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2.1", "transforms": ["node 2.1", "infores:aragorn"] }
+        ],
+        "edges": { "base": {}, "updates": [] },
+        "scores": { "nb1": [{ "confidence": 1, "novelty": 0.5, "clinical_evidence": 0, "normalized_score": 0.7 }] },
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_produced_no_paths",
+            "agent": "infores:aragorn",
+            "item": { "analysis_index": 0, "result_node": "nb1" }
+          },
+          {
+            "dropped": "result",
+            "reason": "result_has_no_paths",
+            "agent": "unknown",
+            "item": { "result_node": "nb1" }
+          }
+        ]
+      }
+    },
+    "bound-node-not-in-knowledge-graph": {
+      "args": [
+        {
+          "node_bindings": { "sn": { "ids": ["nb-missing"] }, "on": { "ids": ["nb2"] } },
+          "analyses": [
+            { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } }
+          ],
+          "ordering_components": { "confidence": 1, "novelty": 0.5, "clinical_evidence": 0 },
+          "normalized_score": 0.7
+        },
+        sourced_kgraph(),
+        {},
+        "sn",
+        "on",
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["unknown"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "result",
+            "reason": "bound_node_not_in_knowledge_graph",
+            "agent": "unknown",
+            "item": { "query_node": "sn", "node": "nb-missing" }
+          }
+        ]
       }
     },
     "missing-analyses": {
@@ -562,7 +900,6 @@ function _test_result_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
@@ -571,7 +908,14 @@ function _test_result_to_fragment() {
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": {}
+        "errors": [
+          {
+            "dropped": "result",
+            "reason": "result_has_no_paths",
+            "agent": "unknown",
+            "item": { "result_node": "nb1" }
+          }
+        ]
       }
     }
   });
@@ -582,7 +926,7 @@ function _test_analysis_to_fragment() {
   return test.make_function_test({
     "single-edge": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         sourced_kgraph(),
         {},
         "nb1",
@@ -593,22 +937,21 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["infores:ara1"],
+        "agents": ["infores:aragorn"],
         "paths": [new SummaryPath(["nb1", eid, "nb2"])],
         "nodes": [
-          { "id": "nb1", "transforms": ["node 1", "infores:ara1"] },
-          { "id": "nb2", "transforms": ["node 2", "infores:ara1"] }
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
         ],
         "edges": {
           "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
-          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:ara1", "infores:gtopdb", "trusted"] }]
+          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
         },
         "scores": {},
-        "errors": {}
+        "errors": []
       }
     },
     "missing-resource-id": {
@@ -624,21 +967,27 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["unknown"],
+        "agents": [],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "unknown": ["Expected analysis to have resource_id"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_has_no_resource_id",
+            "agent": "unknown",
+            "item": { "result_node": "nb1" }
+          }
+        ]
       }
     },
-    "edge-binding-not-found": {
+    "analysis-has-unknown-resource-id": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb-missing"] } } },
+        { "resource_id": "infores:not-a-real-ara", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         sourced_kgraph(),
         {},
         "nb1",
@@ -649,21 +998,58 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["infores:ara1"],
+        "agents": [],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ['Edge binding not found for "eb-missing"'] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_has_unknown_resource_id",
+            "agent": "infores:not-a-real-ara",
+            "item": { "result_node": "nb1" }
+          }
+        ]
+      }
+    },
+    "edge-binding-not-found": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb-missing"] } } },
+        sourced_kgraph(),
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_not_in_knowledge_graph",
+            "agent": "infores:aragorn",
+            "item": { "result_node": "nb1", "edge": "eb-missing" }
+          }
+        ]
       }
     },
     "summary-analysis-construction-failed": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         dangling_object_kgraph(),
         {},
         "nb1",
@@ -674,21 +1060,27 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["infores:ara1"],
+        "agents": ["infores:aragorn"],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ["Summary analysis construction failed"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_construction_failed",
+            "agent": "infores:aragorn",
+            "item": { "result_node": "nb1" }
+          }
+        ]
       }
     },
     "missing-support-paths": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
         dead_support_kgraph(),
         { "ax1": { "edges": ["eb2"] } },
         "nb1",
@@ -699,22 +1091,28 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["infores:ara1"],
+        "agents": ["infores:aragorn"],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ["Support graph ax1 bound to edge eb1 produced no paths"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "support_graph_produced_no_paths",
+            "agent": "infores:aragorn",
+            "item": { "result_node": "nb1", "aux_graph": "ax1", "supported_edge": "eb1" }
+          }
+        ]
       }
     },
-    "unknown-error": {
+    "no-path-from-start-to-end": {
       "args": [
-        { "resource_id": "infores:ara1", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
-        simple_kgraph(),
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb2"] } } },
+        with_support_kgraph(),
         {},
         "nb1",
         ["nb2"],
@@ -724,16 +1122,586 @@ function _test_analysis_to_fragment() {
           "max_path_len": 3,
           "replace_indirect_edges": false
         },
-        {},
         new Map()
       ],
       "expected": {
-        "agents": ["infores:ara1"],
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2.1", "transforms": ["node 2.1", "infores:aragorn"] }
+        ],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_produced_no_paths",
+            "agent": "infores:aragorn",
+            "item": { "result_node": "nb1" }
+          }
+        ]
+      }
+    },
+    "aux-graph-not-in-message": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        dead_support_kgraph(),
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ["Unknown error while building Analysis Graph"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "aux_graph_not_in_message",
+            "agent": "infores:aragorn",
+            "item": { "result_node": "nb1", "aux_graph": "ax1" }
+          }
+        ]
+      }
+    },
+    "edge-source-has-unknown-infores": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb3"] } } },
+        sourced_kgraph(),
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_source_has_unknown_infores",
+            "agent": "infores:aragorn",
+            "item": {
+              "result_node": "nb1",
+              "edges": [{ "edge": "eb3", "infores": "infores:not-a-real-source" }]
+            }
+          }
+        ]
+      }
+    },
+    "edges-missing-properties-are-listed": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1", "eb2", "eb3"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ],
+              "knowledge_level": "knowledge_assertion"
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats"
+            },
+            "eb3": {
+              "subject": "nb1",
+              "object": "nb2"
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 5,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_is_missing_properties",
+            "agent": "infores:aragorn",
+            "item": {
+              "result_node": "nb1",
+              "edges": [
+                { "edge": "eb3", "missing": ["predicate"] },
+                { "edge": "eb2", "missing": ["object"] }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "every-edge-with-unknown-infores-is-listed": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1", "eb2", "eb3"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ],
+              "knowledge_level": "knowledge_assertion"
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:not-a-real-source",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ]
+            },
+            "eb3": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:also-not-real",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ]
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 5,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_source_has_unknown_infores",
+            "agent": "infores:aragorn",
+            "item": {
+              "result_node": "nb1",
+              "edges": [
+                { "edge": "eb2", "infores": "infores:not-a-real-source" },
+                { "edge": "eb3", "infores": "infores:also-not-real" }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "edge-has-no-primary-source": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1", "eb2"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ],
+              "knowledge_level": "knowledge_assertion"
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "aggregator_knowledge_source"
+                }
+              ]
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 5,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_has_no_primary_source",
+            "agent": "infores:aragorn",
+            "item": {
+              "result_node": "nb1",
+              "edges": [{ "edge": "eb2" }]
+            }
+          }
+        ]
+      }
+    },
+    "unknown-infores-and-no-primary-source-are-both-recorded": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1", "eb2", "eb3"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": []
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:not-a-real-source",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ]
+            },
+            "eb3": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ],
+              "knowledge_level": "knowledge_assertion"
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 5,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_source_has_unknown_infores",
+            "agent": "infores:aragorn",
+            "item": {
+              "result_node": "nb1",
+              "edges": [{ "edge": "eb2", "infores": "infores:not-a-real-source" }]
+            }
+          },
+          {
+            "dropped": "analysis",
+            "reason": "edge_has_no_primary_source",
+            "agent": "infores:aragorn",
+            "item": {
+              "result_node": "nb1",
+              "edges": [{ "edge": "eb1" }]
+            }
+          }
+        ]
+      }
+    },
+    "unexpected-exception": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        sourced_kgraph(),
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _throwing_kedge_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "unexpected_exception",
+            "agent": "infores:aragorn",
+            "item": {
+              "result_node": "nb1",
+              "exception": "RangeError: rule exploded\n"
+                + "    at some_rule (file:///srv/lib/summarization/property-rules.mjs:42:7)"
+            }
+          }
+        ]
+      }
+    },
+    "trimmed-edge-is-recorded": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1", "eb2"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "sources": [
+                {
+                  "resource_id": "infores:gtopdb",
+                  "resource_role": "primary_knowledge_source"
+                }
+              ],
+              "knowledge_level": "knowledge_assertion"
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:not_a_predicate",
+              "object": "nb2"
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [new SummaryPath(["nb1", eid, "nb2"])],
+        "nodes": [
+          { "id": "nb1", "transforms": ["node 1", "infores:aragorn"] },
+          { "id": "nb2", "transforms": ["node 2", "infores:aragorn"] }
+        ],
+        "edges": {
+          "base": { [eid]: _make_summary_edge(eid, "eb1", true) },
+          "updates": [{ "id": eid, "transforms": ["biolink:treats", "infores:aragorn", "infores:gtopdb", "trusted"] }]
+        },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "edge",
+            "reason": "edge_has_non_biolink_predicate",
+            "agent": "infores:aragorn",
+            "item": { "edge": "eb2", "predicate": "biolink:not_a_predicate" }
+          }
+        ]
+      }
+    },
+    "trimmed-edge-is-recorded-when-root-is-empty": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:not_a_predicate",
+              "object": "nb2"
+            }
+          }
+        },
+        {},
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 3,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "analysis_construction_failed",
+            "agent": "infores:aragorn",
+            "item": { "result_node": "nb1" }
+          },
+          {
+            "dropped": "edge",
+            "reason": "edge_has_non_biolink_predicate",
+            "agent": "infores:aragorn",
+            "item": { "edge": "eb1", "predicate": "biolink:not_a_predicate" }
+          }
+        ]
+      }
+    },
+    "trimmed-edge-is-recorded-when-analysis-is-dropped-later": {
+      "args": [
+        { "resource_id": "infores:aragorn", "edge_bindings": { "ab1": { "ids": ["eb1"] } } },
+        {
+          "nodes": {
+            "nb1": { "name": "node 1" },
+            "nb2": { "name": "node 2" },
+            "nb2.1": { "name": "node 2.1" }
+          },
+          "edges": {
+            "eb1": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2",
+              "attributes": [
+                {
+                  "attribute_type_id": "biolink:support_graphs",
+                  "value": [ "ax1" ]
+                }
+              ]
+            },
+            "eb2": {
+              "subject": "nb1",
+              "predicate": "biolink:treats",
+              "object": "nb2.1"
+            },
+            "eb3": {
+              "subject": "nb2.1",
+              "predicate": "biolink:not_a_predicate",
+              "object": "nb2"
+            }
+          }
+        },
+        { "ax1": { "edges": ["eb2", "eb3"] } },
+        "nb1",
+        ["nb2"],
+        {
+          "knode_rules": _name_and_agent_rules,
+          "kedge_rules": _predicate_and_context_rules,
+          "max_path_len": 5,
+          "replace_indirect_edges": false
+        },
+        new Map()
+      ],
+      "expected": {
+        "agents": ["infores:aragorn"],
+        "paths": [],
+        "nodes": [],
+        "edges": { "base": {}, "updates": [] },
+        "scores": {},
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "support_graph_produced_no_paths",
+            "agent": "infores:aragorn",
+            "item": { "result_node": "nb1", "aux_graph": "ax1", "supported_edge": "eb1" }
+          },
+          {
+            "dropped": "edge",
+            "reason": "edge_has_non_biolink_predicate",
+            "agent": "infores:aragorn",
+            "item": { "edge": "eb3", "predicate": "biolink:not_a_predicate" }
+          }
+        ]
       }
     }
   });
@@ -754,21 +1722,53 @@ function _test_gen_kedge_transforms() {
         { "id": "se1", "transforms": ["biolink:treats", "ara1", "infores:gtopdb", "trusted"] },
         { "id": "se1", "transforms": ["biolink:treats", "ara1", "infores:arax", "inferred"] }
       ]
+    },
+    "rules-get-the-edge-source-in-context": {
+      "args": [
+        {
+          "se1": { "metadata": { "edge_bindings": ["eb1", "eb2"] } }
+        },
+        sourced_kgraph(),
+        _source_rules,
+        { "agent": "ara1" }
+      ],
+      "expected": [
+        { "id": "se1", "transforms": [{ "edge": "eb1" }] },
+        { "id": "se1", "transforms": [{ "edge": "eb2" }] }
+      ]
+    },
+    "missing-infores": {
+      "args": [
+        {
+          "se1": { "metadata": { "edge_bindings": ["eb1", "eb3"] } }
+        },
+        sourced_kgraph(),
+        _predicate_and_context_rules,
+        { "agent": "ara1" }
+      ],
+      "expected": InvalidEdgeSourcesError
     }
   });
 }
 
 function _test_make_error_fragment() {
   return test.make_function_test({
-    "records-agent-and-error": {
-      "args": ["infores:ara1", "something went wrong"],
+    "records-agent-and-drop": {
+      "args": ["analysis", "edge_not_in_knowledge_graph", "infores:aragorn", { "result_node": "nb1", "edge": "eb9" }],
       "expected": {
-        "agents": ["infores:ara1"],
+        "agents": ["infores:aragorn"],
         "paths": [],
         "nodes": [],
         "edges": { "base": {}, "updates": [] },
         "scores": {},
-        "errors": { "infores:ara1": ["something went wrong"] }
+        "errors": [
+          {
+            "dropped": "analysis",
+            "reason": "edge_not_in_knowledge_graph",
+            "agent": "infores:aragorn",
+            "item": { "result_node": "nb1", "edge": "eb9" }
+          }
+        ]
       }
     }
   });
@@ -785,7 +1785,7 @@ function _test_SummaryFragment() {
           "nodes": [],
           "edges": { "base": {}, "updates": [] },
           "scores": {},
-          "errors": {}
+          "errors": []
         }
       },
       "steps": [
@@ -794,7 +1794,7 @@ function _test_SummaryFragment() {
     },
     "not-empty-with-nodes": {
       "class_constructor": {
-        "args": [["infores:ara1"], [], [{ "id": "nb1", "transforms": [] }]]
+        "args": [["infores:aragorn"], [], [{ "id": "nb1", "transforms": [] }]]
       },
       "steps": [
         { "method": "is_empty", "args": [], "expected": false }
@@ -803,7 +1803,7 @@ function _test_SummaryFragment() {
     "not-empty-with-edge-updates": {
       "class_constructor": {
         "args": [
-          ["infores:ara1"],
+          ["infores:aragorn"],
           [],
           [],
           new SummaryFragmentEdges({}, [{ "id": "se1", "transforms": [] }])
@@ -831,22 +1831,53 @@ function _test_SummaryFragment() {
     "push-agent-and-error": {
       "class_constructor": { "args": [] },
       "steps": [
-        { "method": "push_agent", "args": ["infores:ara1"], "expected": undefined },
-        { "method": "push_error", "args": ["infores:ara1", "first"], "expected": undefined },
-        { "method": "push_error", "args": ["infores:ara1", "second"], "expected": undefined },
-        { "get": "agents", "expected": ["infores:ara1"] },
-        { "get": "errors", "expected": { "infores:ara1": ["first", "second"] } }
+        { "method": "push_agent", "args": ["infores:aragorn"], "expected": undefined },
+        {
+          "method": "push_error",
+          "args": ["analysis", "edge_not_in_knowledge_graph", "infores:aragorn", { "result_node": "nb1", "edge": "eb8" }],
+          "expected": undefined
+        },
+        {
+          "method": "push_error",
+          "args": ["analysis", "aux_graph_not_in_message", "infores:aragorn", { "result_node": "nb1", "aux_graph": "ax9" }],
+          "expected": undefined
+        },
+        { "get": "agents", "expected": ["infores:aragorn"] },
+        {
+          "get": "errors",
+          "expected": [
+            {
+              "dropped": "analysis",
+              "reason": "edge_not_in_knowledge_graph",
+              "agent": "infores:aragorn",
+              "item": { "result_node": "nb1", "edge": "eb8" }
+            },
+            {
+              "dropped": "analysis",
+              "reason": "aux_graph_not_in_message",
+              "agent": "infores:aragorn",
+              "item": { "result_node": "nb1", "aux_graph": "ax9" }
+            }
+          ]
+        }
       ]
     },
     "merge-combines-all-sections": {
       "class_constructor": {
         "args": [
-          ["infores:ara1"],
+          ["infores:aragorn"],
           [new SummaryPath(["nb1", "e1", "nb2"])],
           [{ "id": "nb1", "transforms": [] }],
           new SummaryFragmentEdges({ "e1": _make_summary_edge("e1", "eb1", true) }, [{ "id": "e1", "transforms": [] }]),
           { "r1": [{ "score": 1 }] },
-          { "infores:ara1": ["first"] }
+          [
+            {
+              "dropped": "analysis",
+              "reason": "edge_not_in_knowledge_graph",
+              "agent": "infores:aragorn",
+              "item": { "result_node": "nb1", "edge": "eb8" }
+            }
+          ]
         ]
       },
       "steps": [
@@ -854,16 +1885,23 @@ function _test_SummaryFragment() {
           "method": "merge",
           "args": [
             new SummaryFragment(
-              ["infores:ara2"],
+              ["infores:biothings-explorer"],
               [new SummaryPath(["nb1", "e2", "nb3"])],
               [{ "id": "nb3", "transforms": [] }],
               new SummaryFragmentEdges({ "e1": _make_summary_edge("e1", "eb2", false) }, [{ "id": "e2", "transforms": [] }]),
               { "r1": [{ "score": 2 }], "r2": [{ "score": 3 }] },
-              { "infores:ara1": ["second"], "infores:ara2": ["third"] }
+              [
+                {
+                  "dropped": "analysis",
+                  "reason": "aux_graph_not_in_message",
+                  "agent": "infores:biothings-explorer",
+                  "item": { "result_node": "nb1", "aux_graph": "ax9" }
+                }
+              ]
             )
           ],
           "expected": {
-            "agents": ["infores:ara1", "infores:ara2"],
+            "agents": ["infores:aragorn", "infores:biothings-explorer"],
             "paths": [new SummaryPath(["nb1", "e1", "nb2"]), new SummaryPath(["nb1", "e2", "nb3"])],
             "nodes": [{ "id": "nb1", "transforms": [] }, { "id": "nb3", "transforms": [] }],
             "edges": {
@@ -873,7 +1911,20 @@ function _test_SummaryFragment() {
               "updates": [{ "id": "e1", "transforms": [] }, { "id": "e2", "transforms": [] }]
             },
             "scores": { "r1": [{ "score": 1 }, { "score": 2 }], "r2": [{ "score": 3 }] },
-            "errors": { "infores:ara1": ["first", "second"], "infores:ara2": ["third"] }
+            "errors": [
+              {
+                "dropped": "analysis",
+                "reason": "edge_not_in_knowledge_graph",
+                "agent": "infores:aragorn",
+                "item": { "result_node": "nb1", "edge": "eb8" }
+              },
+              {
+                "dropped": "analysis",
+                "reason": "aux_graph_not_in_message",
+                "agent": "infores:biothings-explorer",
+                "item": { "result_node": "nb1", "aux_graph": "ax9" }
+              }
+            ]
           }
         }
       ]
@@ -1114,6 +2165,18 @@ function _test_make_knode_transform() {
         "transforms": ["node 1", "ara1"]
       }
     },
+    "rules-get-the-node-source-in-context": {
+      "args": [
+        "nb1",
+        { "name": "node 1" },
+        _source_rules,
+        { "agent": "ara1" }
+      ],
+      "expected": {
+        "id": "nb1",
+        "transforms": [{ "node": "nb1" }]
+      }
+    },
     "no-rules": {
       "args": [
         "nb1",
@@ -1200,7 +2263,7 @@ function _test_make_kedge_transform() {
         _predicate_and_context_rules,
         { "agent": "ara1" }
       ],
-      "expected": Error
+      "expected": trapi.MissingPrimarySourceError
     }
   });
 }

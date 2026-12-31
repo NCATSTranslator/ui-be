@@ -83,25 +83,28 @@ async function apply_rule({actual, case_context}) {
 }
 
 async function apply_rules({actual, case_context}) {
-  let {source, target} = case_context;
-  if (!cmn.is_array(source)) {
-    source = [source];
-  }
-  for (const src of source) {
-    for (const transform of actual(src, src['__context__'])) {
-      target = transform(target);
-    }
-  }
+  const [target, _] = await apply_rules_and_collect_errors({
+    actual: actual,
+    case_context: case_context
+  });
   return target;
 }
 
 async function apply_rules_and_collect_errors({actual, case_context}) {
-  const errors = {};
-  const target = await apply_rules({
-    actual: (src, cxt) => actual(src, {...cxt, errors: errors}),
-    case_context: case_context
-  });
-  return [target, errors];
+  let {source, target} = case_context;
+  if (!cmn.is_array(source)) {
+    source = [source];
+  }
+  const failures = [];
+  for (const src of source) {
+    for (const transform of actual(src, src['__context__'])) {
+      const failure = transform(target);
+      if (failure !== null) {
+        failures.push(failure);
+      }
+    }
+  }
+  return [target, failures];
 }
 
 async function _delazy(args) {

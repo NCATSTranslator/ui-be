@@ -25,7 +25,7 @@ function _test_Summary() {
           "drug_labels": {},
           "provenance": {},
           "tags": {},
-          "errors": {},
+          "errors": [],
           "publications": {}
         }
       }

@@ -546,6 +546,21 @@ function _test_biolink_class_cmp_fn() {
       config_loader: () => load_biolink(_test_biolink_config()),
       "args": ["biolink:Disease", "biolink:Disease"],
       "expected": 0
+    },
+    "unknown_class_sorts_after_known_class": {
+      config_loader: () => load_biolink(_test_biolink_config()),
+      "args": ["biolink:NotAClass", "biolink:Disease"],
+      "expected": 4
+    },
+    "known_class_sorts_before_unknown_class": {
+      config_loader: () => load_biolink(_test_biolink_config()),
+      "args": ["biolink:Disease", "biolink:NotAClass"],
+      "expected": -4
+    },
+    "two_unknown_classes_compare_equal": {
+      config_loader: () => load_biolink(_test_biolink_config()),
+      "args": ["biolink:NotAClass", "biolink:AlsoNotAClass"],
+      "expected": 0
     }
   });
 }

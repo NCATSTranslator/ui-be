@@ -31,6 +31,7 @@ class LoginController {
       codeVerifier: codeVerifier
     });
     if (!stateData) {
+      wutil.log_internal_server_error(req, `Error creating login state session`);
       return wutil.send_internal_server_error(res, `Error creating login state session`);
     }
     const unaConfig = this.config.auth.social_providers.una;
@@ -66,6 +67,7 @@ class LoginController {
       case AuthService.LOGIN_STATE_VALID:
         break; // Good: continue with the login flow.
       default:
+        wutil.log_internal_server_error(req, `Unexpected login state status: ${loginData.status}`);
         return wutil.send_internal_server_error(res, `Unexpected login state status: `)
     }
 
@@ -92,15 +94,13 @@ class LoginController {
     // first, expire the cookie
     wutil.set_session_cookie(res, this.config.session_cookie, '', cookiePath, 0);
     // Second, kill the session internally
-    let session = await this.authService.retrieveSessionByToken(cookieToken);
+    const session = await this.authService.retrieveSessionByToken(cookieToken);
+    const expired_session = await this.authService.expireSessionByToken(cookieToken);
     if (!session) {
-      req.log.error(`%% %% %% no session found for ${cookieToken} when logging out`);
+      req.log.warn('logout_without_session');
+    } else if (!expired_session) {
+      req.log.error({ session_id: session.id }, 'logout_failed_to_expire_session');
     }
-    session = await this.authService.expireSessionByToken(cookieToken);
-    if (!session) {
-      req.log.error(`%% %% %% error expiring session for ${cookieToken} when logging out`);
-    }
-    req.log.info(`Logout successful, redirecting to /`);
     return res.redirect(302, `/`);
   }
 }
