@@ -576,6 +576,49 @@ const cases = [
   }
 ];
 
+const ars_failure_cases = [
+  {
+    name: "an ARS that answers with a server error fails the run and expires no query",
+    queries: [
+      { pk: "00000000-0000-4000-8000-000000000001", status: "complete", minutes_since_update: 60, metadata: {} }
+    ],
+    ars_answer: { status: 500, body: "{\"detail\": \"Internal Server Error\"}" },
+    expected: {
+      run: {
+        exit_code: 1,
+        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
+          + "00000000-0000-4000-8000-000000000001\n"
+      },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        { pk: "00000000-0000-4000-8000-000000000001", status: "complete", metadata: {}, was_updated: false }
+      ]
+    }
+  },
+  {
+    name: "an ARS that answers with a body that is not JSON fails the run and expires no query",
+    queries: [
+      { pk: "00000000-0000-4000-8000-000000000001", status: "complete", minutes_since_update: 60, metadata: {} }
+    ],
+    ars_answer: { status: 200, body: "<html>Bad Gateway</html>" },
+    expected: {
+      run: {
+        exit_code: 1,
+        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
+          + "00000000-0000-4000-8000-000000000001\n"
+      },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        { pk: "00000000-0000-4000-8000-000000000001", status: "complete", metadata: {}, was_updated: false }
+      ]
+    }
+  }
+];
+
 console.log("# expire-queries");
 let database = null;
 try {
@@ -622,6 +665,135 @@ try {
       "stored queries");
   } finally {
     await unasked_ars.stop();
+  }
+
+  const paged_queries = [];
+  const paged_records = [];
+  for (let i = 1; i <= 201; i++) {
+    const pk = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+    paged_queries.push({ pk: pk, status: "complete", minutes_since_update: 60, metadata: {} });
+    paged_records.push({ pk: pk, status: i === 5 || i === 201 ? null : "Done", merged_list: null, stats: null });
+  }
+
+  console.log("\nmore than 200 complete queries are asked about in pages of 200");
+  await store_queries(database.pool, paged_queries);
+  const paged_ars = await start_fake_ars(async () => ({ status: 200, body: JSON.stringify(paged_records) }));
+  try {
+    const run = await run_cron_script("expire-queries", database.port, paged_ars.host, []);
+    const stored = await read_queries(database.pool);
+    check(run, { exit_code: 0, stdout: "Expired 2 queries\n", stderr: "" }, "exit code and output");
+    check(paged_ars.requests.map((request) => request.pks.length), [200, 1],
+      "sizes of the requests the ARS received");
+    check(new Set(paged_ars.requests.flatMap((request) => request.pks)).size, 201,
+      "distinct queries the ARS was asked about");
+    check(stored.filter((query) => query.status === "expired"),
+      [
+        { pk: "00000000-0000-4000-8000-000000000005", status: "expired", metadata: {}, was_updated: true },
+        { pk: "00000000-0000-4000-8000-000000000201", status: "expired", metadata: {}, was_updated: true }
+      ],
+      "expired queries");
+    check(stored.filter((query) => query.status === "complete" && !query.was_updated).length, 199,
+      "queries left complete and untouched");
+  } finally {
+    await paged_ars.stop();
+  }
+
+  console.log("\nan ARS that fails on the second page expires no query, not even one from the first page");
+  await store_queries(database.pool, paged_queries);
+  let answer_count = 0;
+  const failing_ars = await start_fake_ars(async () => {
+    answer_count += 1;
+    return answer_count === 1
+      ? { status: 200, body: JSON.stringify(paged_records) }
+      : { status: 500, body: "{\"detail\": \"Internal Server Error\"}" };
+  });
+  try {
+    const run = await run_cron_script("expire-queries", database.port, failing_ars.host, []);
+    const stored = await read_queries(database.pool);
+    check({ exit_code: run.exit_code, stderr: run.stderr },
+      {
+        exit_code: 1,
+        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
+          + "00000000-0000-4000-8000-000000000201\n"
+      },
+      "exit code and error output");
+    check(failing_ars.requests.map((request) => request.pks.length), [200, 1],
+      "sizes of the requests the ARS received");
+    check(stored.filter((query) => query.status === "complete" && !query.was_updated).length, 201,
+      "queries left complete and untouched");
+  } finally {
+    await failing_ars.stop();
+  }
+
+  for (const { name, queries, ars_answer, expected } of ars_failure_cases) {
+    console.log(`\n${name}`);
+    await store_queries(database.pool, queries);
+    const ars = await start_fake_ars(async () => ars_answer);
+    try {
+      const run = await run_cron_script("expire-queries", database.port, ars.host, []);
+      check({ exit_code: run.exit_code, stderr: run.stderr }, expected.run, "exit code and error output");
+      check(ars.requests, expected.ars_requests, "requests the ARS received");
+      check(await read_queries(database.pool), expected.queries, "stored queries");
+    } finally {
+      await ars.stop();
+    }
+  }
+
+  console.log("\nan ARS that refuses the connection fails the run and expires no query");
+  await store_queries(database.pool, [
+    { pk: "00000000-0000-4000-8000-000000000001", status: "complete", minutes_since_update: 60, metadata: {} }
+  ]);
+  const refused_run = await run_cron_script("expire-queries", database.port, "127.0.0.1:1", []);
+  check({ exit_code: refused_run.exit_code, stderr: refused_run.stderr },
+    {
+      exit_code: 1,
+      stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
+        + "00000000-0000-4000-8000-000000000001\n"
+    },
+    "exit code and error output");
+  check(await read_queries(database.pool),
+    [{ pk: "00000000-0000-4000-8000-000000000001", status: "complete", metadata: {}, was_updated: false }],
+    "stored queries");
+
+  console.log("\na query that stops being complete while the ARS is answering is not expired");
+  await store_queries(database.pool, [
+    { pk: "00000000-0000-4000-8000-000000000001", status: "complete", minutes_since_update: 60, metadata: {} }
+  ]);
+  const racing_ars = await start_fake_ars(async () => {
+    await database.pool.query(`
+      UPDATE queries
+      SET status = 'error'
+      WHERE pk = '00000000-0000-4000-8000-000000000001';`);
+    return {
+      status: 200,
+      body: JSON.stringify([
+        { pk: "00000000-0000-4000-8000-000000000001", status: null, merged_list: null, stats: null }
+      ])
+    };
+  });
+  try {
+    const run = await run_cron_script("expire-queries", database.port, racing_ars.host, []);
+    check(run, { exit_code: 0, stdout: "Expired 0 queries\n", stderr: "" }, "exit code and output");
+    check(racing_ars.requests,
+      [{ method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }],
+      "requests the ARS received");
+    check(await read_queries(database.pool),
+      [{ pk: "00000000-0000-4000-8000-000000000001", status: "error", metadata: {}, was_updated: false }],
+      "stored queries");
+  } finally {
+    await racing_ars.stop();
+  }
+
+  console.log("\nan unreachable database fails the run before the ARS is asked");
+  const idle_ars = await start_fake_ars(async () => ({ status: 200, body: "[]" }));
+  try {
+    const run = await run_cron_script("expire-queries", "1", idle_ars.host, []);
+    check({ exit_code: run.exit_code, stderr: run.stderr },
+      { exit_code: 1, stderr: "Error occurred: Error: connect ECONNREFUSED 127.0.0.1:1\n" },
+      "exit code and error output");
+    check(idle_ars.requests, [], "requests the ARS received");
+  } finally {
+    await idle_ars.stop();
   }
 } catch (err) {
   fail(`unexpected error: ${err.stack}`);
