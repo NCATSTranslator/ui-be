@@ -81,7 +81,7 @@
             },
             "count": {
               "type": "integer",
-              "description": "Number of times this was recorded, including repeats of the same item. For edges removed from analyses, the number of distinct edges"
+              "description": "Number of times this was recorded, including repeats of the same item. For properties and for edges removed from analyses, the number of distinct items"
             },
             "items": {
               "type": "array",
