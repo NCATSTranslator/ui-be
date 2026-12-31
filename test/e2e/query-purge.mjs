@@ -601,6 +601,14 @@ try {
     },
     "exit code and output");
   check(kept_queries.rows, [{ pk: "00000000-0000-4000-8000-000000000001" }], "stored queries");
+
+  console.log("\na config that sets the log level to error leaves a successful run without output");
+  await empty_tables(database.pool);
+  const quiet_run = await run_cron_script("purge-unowned-queries", database.port, "127.0.0.1:1", [],
+    { log_level: "error" });
+  check({ exit_code: quiet_run.exit_code, log_lines: read_log_lines(quiet_run.stdout), stderr: quiet_run.stderr },
+    { exit_code: 0, log_lines: [], stderr: "" },
+    "exit code and output");
 } catch (err) {
   fail(`unexpected error: ${err.stack}`);
 } finally {

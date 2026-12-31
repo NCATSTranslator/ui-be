@@ -60,6 +60,7 @@ if (is_main(import.meta.url)) {
     });
     const max_expired_percent = _parse_max_expired_percent(options["max-expired-percent"]);
     const config = await load_config(file_args);
+    logger.level = config.log_level;
     const translator_service = make_translator_service(config);
     query_service = make_query_service(config);
     const expire_count = await main(translator_service, query_service, max_expired_percent);

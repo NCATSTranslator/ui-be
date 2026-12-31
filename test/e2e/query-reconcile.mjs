@@ -768,7 +768,9 @@ try {
       metadata: { aras: ["ara-a"] }
     }
   ]);
-  const refused_run = await run_cron_script("reconcile-query-state", database.port, "127.0.0.1:1", []);
+  const stopped_ars = await start_fake_ars(async () => ({ status: 200, body: "[]" }));
+  await stopped_ars.stop();
+  const refused_run = await run_cron_script("reconcile-query-state", database.port, stopped_ars.host, []);
   check(
     {
       exit_code: refused_run.exit_code,
@@ -791,6 +793,7 @@ try {
       stderr: ""
     },
     "exit code and output");
+  check(refused_run.stdout.includes("ECONNREFUSED"), true, "the connection was refused");
   check(await read_queries(database.pool),
     [
       {
@@ -916,6 +919,41 @@ try {
       "stored queries");
   } finally {
     await unconfigured_ars.stop();
+  }
+
+  console.log("\na config that sets the log level to error leaves a run that updates a query without output");
+  await store_queries(database.pool, [
+    {
+      pk: "00000000-0000-4000-8000-000000000001",
+      status: "running",
+      minutes_since_update: 3,
+      metadata: { aras: ["ara-a"] }
+    }
+  ]);
+  const quiet_ars = await start_fake_ars(async () => ({
+    status: 200,
+    body: JSON.stringify([
+      { pk: "00000000-0000-4000-8000-000000000001", status: "Done", merged_list: [["mv-1", "ara-a"]], stats: null }
+    ])
+  }));
+  try {
+    const run = await run_cron_script("reconcile-query-state", database.port, quiet_ars.host, [],
+      { log_level: "error" });
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
+      { exit_code: 0, log_lines: [], stderr: "" },
+      "exit code and output");
+    check(await read_queries(database.pool),
+      [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "complete",
+          metadata: { aras: ["ara-a"] },
+          was_updated: true
+        }
+      ],
+      "stored queries");
+  } finally {
+    await quiet_ars.stop();
   }
 } catch (err) {
   fail(`unexpected error: ${err.stack}`);

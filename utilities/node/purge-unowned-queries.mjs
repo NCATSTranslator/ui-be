@@ -3,7 +3,9 @@ import { load_config, make_query_service } from "./cron-common.mjs";
 
 let query_service = null;
 try {
-  query_service = make_query_service(await load_config());
+  const config = await load_config();
+  logger.level = config.log_level;
+  query_service = make_query_service(config);
   const delete_count = await query_service.delete_unowned_queries();
   logger.info({ delete_count: delete_count }, "queries_purged");
 } catch (err) {

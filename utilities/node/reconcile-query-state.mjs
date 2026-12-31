@@ -50,6 +50,7 @@ if (is_main(import.meta.url)) {
   let query_service = null;
   try {
     const config = await load_config();
+    logger.level = config.log_level;
     const translator_service = make_translator_service(config);
     query_service = make_query_service(config);
     const { update_count, timeout_count } = await main(translator_service, query_service);

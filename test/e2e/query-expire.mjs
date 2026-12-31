@@ -844,7 +844,9 @@ try {
   await store_queries(database.pool, [
     { pk: "00000000-0000-4000-8000-000000000001", status: "complete", minutes_since_update: 60, metadata: {} }
   ]);
-  const refused_run = await run_cron_script("expire-queries", database.port, "127.0.0.1:1", []);
+  const stopped_ars = await start_fake_ars(async () => ({ status: 200, body: "[]" }));
+  await stopped_ars.stop();
+  const refused_run = await run_cron_script("expire-queries", database.port, stopped_ars.host, []);
   check(
     {
       exit_code: refused_run.exit_code,
@@ -867,6 +869,7 @@ try {
       stderr: ""
     },
     "exit code and output");
+  check(refused_run.stdout.includes("ECONNREFUSED"), true, "the connection was refused");
   check(await read_queries(database.pool),
     [{ pk: "00000000-0000-4000-8000-000000000001", status: "complete", metadata: {}, was_updated: false }],
     "stored queries");
@@ -927,6 +930,18 @@ try {
     check(idle_ars.requests, [], "requests the ARS received");
   } finally {
     await idle_ars.stop();
+  }
+
+  console.log("\na config that sets the log level to error leaves a successful run without output");
+  await store_queries(database.pool, []);
+  const quiet_ars = await start_fake_ars(async () => ({ status: 200, body: "[]" }));
+  try {
+    const run = await run_cron_script("expire-queries", database.port, quiet_ars.host, [], { log_level: "error" });
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
+      { exit_code: 0, log_lines: [], stderr: "" },
+      "exit code and output");
+  } finally {
+    await quiet_ars.stop();
   }
 } catch (err) {
   fail(`unexpected error: ${err.stack}`);

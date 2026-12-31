@@ -117,14 +117,15 @@ async function start_fake_ars(answer) {
   };
 }
 
-async function run_cron_script(script, database_port, ars_host, script_args) {
+async function run_cron_script(script, database_port, ars_host, script_args, config_overrides = {}) {
   const config_dir = mkdtempSync(join(tmpdir(), "ui-be-e2e-"));
   const override_file = join(config_dir, "override.json");
   writeFileSync(override_file, JSON.stringify({
     pg_host: "127.0.0.1",
     db_conn: { ssl: false },
     storage: { pg: { port: database_port } },
-    ars_endpoint: { protocol: "http", host: ars_host, notification_uri: "/ars/api/get_status" }
+    ars_endpoint: { protocol: "http", host: ars_host, notification_uri: "/ars/api/get_status" },
+    ...config_overrides
   }));
   try {
     return await new Promise((resolve, reject) => {
