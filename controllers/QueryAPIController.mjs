@@ -47,7 +47,7 @@ class QueryAPIController {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(results);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to get results for the query');
     }
   }
 
@@ -60,7 +60,7 @@ class QueryAPIController {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(query_view);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to get the query view');
     }
   }
 
@@ -77,7 +77,7 @@ class QueryAPIController {
     } catch (err) {
       // TODO: Send errors at more granular level
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to process the query update');
     }
   }
 
@@ -193,7 +193,7 @@ class QueryAPIController {
       if (pid) {
         const projects = await this.user_service.getUserSavesBy(user_id, {id: pid});
         if (!projects || cmn.is_array_empty(projects)) {
-          throw new Error(`Submitted query includes unknown PID: ${pid}`);
+          return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, `No project found for id ${pid}`);
         }
         project = projects[0];
       }
@@ -222,7 +222,7 @@ class QueryAPIController {
       return res.status(200).json(this.query_service_fe_adapter.querySubmitToFE(query));
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to submit the query');
     }
   }
 
@@ -243,7 +243,7 @@ class QueryAPIController {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(status);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to get the status of the query');
     }
   }
 
@@ -274,7 +274,7 @@ class QueryAPIController {
       if (pid) {
         const projects = await this.user_service.getUserSavesBy(user_id, {id: pid});
         if (!projects) {
-          throw new Error(`Submitted query includes unknown PID: ${pid}`);
+          return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, `No project found for id ${pid}`);
         }
         project = projects[0];
       }
@@ -300,7 +300,7 @@ class QueryAPIController {
       return res.status(200).json(this.translator_service_fe_adapter.querySubmitToFE(submit_resp));
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to submit the query');
     }
   }
 
@@ -317,7 +317,7 @@ class QueryAPIController {
       return res.status(200).json(retval);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to get the status of the query');
     }
   }
 

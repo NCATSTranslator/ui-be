@@ -206,7 +206,7 @@ class UserAPIController {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(result);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, `Error commiting projects updates to database. Got: ${err}`);
+      return wutil.send_internal_server_error(res, 'Failed to commit project updates to the database');
     }
   }
   async delete_user_projects(req, res, _next) {
