@@ -290,7 +290,8 @@ function _test_promote_edge_tags_to_path() {
     promotes_every_family_unfiltered: {
       args: [
         _make_edge([tags.TAGS.EDGE.EVIDENCE.CLINICAL, tags.make_predicate_tag('affects')]),
-        _make_path()
+        _make_path(),
+        new Map()
       ],
       post: _raw_tags,
       expected: {
@@ -299,7 +300,7 @@ function _test_promote_edge_tags_to_path() {
       }
     },
     untagged_edge_is_a_noop: {
-      args: [_make_edge(), _make_path()],
+      args: [_make_edge(), _make_path(), new Map()],
       post: _raw_tags,
       expected: {}
     }
@@ -311,7 +312,8 @@ function _test_promote_start_node_tags_to_path() {
     external_tags_become_result_tags: {
       args: [
         _make_node({tags: [tags.make_tdl_tag('Tclin'), tags.TAGS.NODE.OTC.OTC]}),
-        _make_path()
+        _make_path(),
+        new Map()
       ],
       post: _raw_tags,
       expected: {
@@ -320,7 +322,7 @@ function _test_promote_start_node_tags_to_path() {
       }
     },
     internal_families_are_withheld: {
-      args: [_make_node({tags: [tags.TAGS.NODE.FDA.APPROVED]}), _make_path()],
+      args: [_make_node({tags: [tags.TAGS.NODE.FDA.APPROVED]}), _make_path(), new Map()],
       post: _raw_tags,
       expected: {}
     }
@@ -330,14 +332,14 @@ function _test_promote_start_node_tags_to_path() {
 function _test_promote_internal_node_tags_to_path() {
   return test.make_function_test({
     external_tags_become_path_tags: {
-      args: [_make_node({tags: [tags.make_tdl_tag('Tclin')]}), _make_path()],
+      args: [_make_node({tags: [tags.make_tdl_tag('Tclin')]}), _make_path(), new Map()],
       post: _raw_tags,
       expected: {
         'p/tdl/tclin': _raw('p/tdl/tclin', 'Tclin (approved drug)')
       }
     },
     internal_families_are_withheld: {
-      args: [_make_node({tags: [tags.TAGS.NODE.FDA.APPROVED]}), _make_path()],
+      args: [_make_node({tags: [tags.TAGS.NODE.FDA.APPROVED]}), _make_path(), new Map()],
       post: _raw_tags,
       expected: {}
     }

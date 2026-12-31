@@ -47,7 +47,7 @@ class QueryAPIController {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(results);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to get results for the query');
     }
   }
 
@@ -60,7 +60,7 @@ class QueryAPIController {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(query_view);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to get the query view');
     }
   }
 
@@ -77,7 +77,7 @@ class QueryAPIController {
     } catch (err) {
       // TODO: Send errors at more granular level
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to process the query update');
     }
   }
 
@@ -157,7 +157,7 @@ class QueryAPIController {
       const _ = await this.user_service.deleteUserSaveBatch(user_id, query_ids);
       return res.sendStatus(cmn.HTTP_CODE.SUCCESS);
     } catch (err) {
-      wutil.log_internal_server_error(req, `Failed to update queries from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to update queries from the database');
     }
   }
@@ -173,13 +173,12 @@ class QueryAPIController {
       const _ = await this.user_service.restoreUserSaveBatch(user_id, query_ids);
       return res.sendStatus(cmn.HTTP_CODE.SUCCESS);
     } catch (err) {
-      wutil.log_internal_server_error(req, `Failed to update queries from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to update queries from the database');
     }
   }
 
   async _submit_query_via_pubsub(req, res, _next) {
-    this._log_query_submission_request(req);
     if (!this._is_valid_query_submission_request(req)) {
       return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, 'Malformed request');
     }
@@ -194,17 +193,15 @@ class QueryAPIController {
       if (pid) {
         const projects = await this.user_service.getUserSavesBy(user_id, {id: pid});
         if (!projects || cmn.is_array_empty(projects)) {
-          throw new Error(`Submitted query includes unknown PID: ${pid}`);
+          return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, `No project found for id ${pid}`);
         }
         project = projects[0];
-        req.log.info({project: project});
       }
       const trapi_query = this.translator_service.inputToQuery(query_request);
-      req.log.info({query: trapi_query});
       const submit_resp = await this.translator_service.submitQuery(trapi_query);
-      req.log.info({arsqueryresp: submit_resp});
       const pk = trapi.get_pk(submit_resp);
-      if (!pk) throw new Error(`ARS query submission response has no PK: ${submit_resp}`);
+      if (!pk) throw new Error('ARS query submission response has no PK');
+      req.log.info({ query_request: query_request, pk: pk }, 'query_submitted');
       const query = await this.query_service.createQuery(pk, req.body);
       if (!query) throw new Error(`Failed to create query with PK: ${pk}`);
       //TODO: verify subscribe response
@@ -225,7 +222,7 @@ class QueryAPIController {
       return res.status(200).json(this.query_service_fe_adapter.querySubmitToFE(query));
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to submit the query');
     }
   }
 
@@ -246,7 +243,7 @@ class QueryAPIController {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(status);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to get the status of the query');
     }
   }
 
@@ -257,14 +254,12 @@ class QueryAPIController {
       const user_queries = await this.user_service.get_user_queries_map(user_id, include_deleted, this.using_pubsub);
       return res.status(cmn.HTTP_CODE.SUCCESS).json([...user_queries.values()]);
     } catch (err) {
-      wutil.log_internal_server_error(req, err);
-      wutil.log_internal_server_error(req, `Failed to get queries status for the current user: ${user_id}`);
+      wutil.log_internal_server_error(req, err, { user_id: user_id });
       return wutil.send_internal_server_error(res, 'Failed to get queries status for the current user');
     }
   }
 
   async _submit_query_via_polling(req, res, _next) {
-    this._log_query_submission_request(req);
     if (!this._is_valid_query_submission_request(req)) {
       return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, 'Malformed request');
     }
@@ -279,15 +274,15 @@ class QueryAPIController {
       if (pid) {
         const projects = await this.user_service.getUserSavesBy(user_id, {id: pid});
         if (!projects) {
-          throw new Error(`Submitted query includes unknown PID: ${pid}`);
+          return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST, `No project found for id ${pid}`);
         }
-        req.log.info({projects: projects});
         project = projects[0];
       }
       const trapi_query = this.translator_service.inputToQuery(req.body);
       const submit_resp = await this.translator_service.submitQuery(trapi_query);
-      req.log.info({ltype: 'query-submission', query_params: req.body, ars_response: submit_resp}, 'Query submission and response');
       const pk = trapi.get_pk(submit_resp);
+      if (!pk) throw new Error('ARS query submission response has no PK');
+      req.log.info({ query_request: query_request, pk: pk }, 'query_submitted');
       if (user_id !== null) {
         const query = await this.query_service.createQuery(pk, req.body);
         const user_query = await this.user_service.create_user_query(user_id, query);
@@ -305,7 +300,7 @@ class QueryAPIController {
       return res.status(200).json(this.translator_service_fe_adapter.querySubmitToFE(submit_resp));
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to submit the query');
     }
   }
 
@@ -322,7 +317,7 @@ class QueryAPIController {
       return res.status(200).json(retval);
     } catch (err) {
       wutil.log_internal_server_error(req, err);
-      return wutil.send_internal_server_error(res, err);
+      return wutil.send_internal_server_error(res, 'Failed to get the status of the query');
     }
   }
 
@@ -341,8 +336,7 @@ class QueryAPIController {
       }
       return res.status(cmn.HTTP_CODE.SUCCESS).json([...user_queries.values()]);
     } catch (err) {
-      wutil.log_internal_server_error(req, err);
-      wutil.log_internal_server_error(req, `Failed to get queries status for the current user: ${user_id}`);
+      wutil.log_internal_server_error(req, err, { user_id: user_id });
       return wutil.send_internal_server_error(res, 'Failed to get queries status for the current user');
     }
   }
@@ -387,10 +381,6 @@ class QueryAPIController {
     user_saved_data = await this.user_service.updateUserSave(user_saved_data, is_deleted);
     if (!user_saved_data) throw Error('PANIC: Database failed to update user query but did not throw');
     return user_saved_data;
-  }
-
-  _log_query_submission_request(req) {
-    req.log.info({reqBody: req.body});
   }
 
   _query_service_msg_to_http_code(msg) {

@@ -4,6 +4,7 @@ import * as test from "#test/lib/common.mjs";
 import * as bl from "#lib/biolink-model.mjs";
 import * as taglib from "#lib/taglib.mjs";
 import { SummaryEdge } from "#lib/summarization/SummaryEdge.mjs";
+import { SummaryErrors } from "#lib/summarization/SummaryErrors.mjs";
 import { biolink_config } from "#test/data/summarization/kgraphs.mjs";
 
 await bl.load_biolink(biolink_config());
@@ -51,7 +52,7 @@ function _test_finalize_edges() {
             "qualifiers": null
           })
         },
-        {},
+        new SummaryErrors(true),
         "q1"
       ],
       "expected": {
@@ -113,7 +114,7 @@ function _test_finalize_edges() {
             "knowledge_level": "trusted"
           }
         },
-        "errors": {}
+        "errors": []
       },
       post: _to_raw_output
     },
@@ -148,7 +149,7 @@ function _test_finalize_edges() {
             "qualifiers": null
           })
         },
-        {},
+        new SummaryErrors(true),
         "q1"
       ],
       "expected": {
@@ -201,7 +202,7 @@ function _test_finalize_edges() {
             "knowledge_level": "trusted"
           }
         },
-        "errors": {}
+        "errors": []
       },
       post: _to_raw_output
     },
@@ -231,7 +232,7 @@ function _test_finalize_edges() {
             "qualifiers": false
           })
         },
-        {},
+        new SummaryErrors(true),
         "q1"
       ],
       "expected": {
@@ -271,7 +272,7 @@ function _test_finalize_edges() {
             "knowledge_level": "trusted"
           }
         },
-        "errors": {}
+        "errors": []
       },
       post: _to_raw_output
     },
@@ -280,7 +281,7 @@ function _test_finalize_edges() {
         {
           "e1": SummaryEdge.from_object({
             "id": "e1",
-            "aras": ["infores:ara1"],
+            "aras": ["infores:ara1", "infores:ara1"],
             "is_root": true,
             "knowledge_level": null,
             "description": null,
@@ -297,7 +298,7 @@ function _test_finalize_edges() {
             "tags": {}
           })
         },
-        { "infores:ara1": ["rule failed"] },
+        new SummaryErrors(true),
         "q1"
       ],
       "expected": {
@@ -306,7 +307,15 @@ function _test_finalize_edges() {
         "trials": {},
         "drug_labels": {},
         "provenance": {},
-        "errors": { "infores:ara1": ["rule failed", "No provenance for edge: nb1-treats-nb2"] }
+        "errors": [
+          {
+            "dropped": "edge",
+            "reason": "edge_is_missing_properties",
+            "agent": "infores:ara1",
+            "count": 1,
+            "items": [{ "edges": ["eb1"], "missing": ["provenance"] }]
+          }
+        ]
       },
       post: _to_raw_output
     },
@@ -336,7 +345,7 @@ function _test_finalize_edges() {
             "qualifiers": null
           })
         },
-        {},
+        new SummaryErrors(true),
         "q1"
       ],
       "expected": {
@@ -345,7 +354,15 @@ function _test_finalize_edges() {
         "trials": {},
         "drug_labels": {},
         "provenance": {},
-        "errors": { "unknown": ["Found invalid infores: infores:not-real on edge nb1-treats-nb2"] }
+        "errors": [
+          {
+            "dropped": "edge",
+            "reason": "edge_source_has_unknown_infores",
+            "agent": "unknown",
+            "count": 1,
+            "items": [{ "edges": ["eb1"], "infores": ["infores:not-real"] }]
+          }
+        ]
       },
       post: _to_raw_output
     }
@@ -381,5 +398,6 @@ function _to_raw_output({actual}) {
   for (const pid of Object.keys(actual.publications)) {
     actual.publications[pid] = actual.publications[pid].to_obj();
   }
-  return actual;
+  const { error_collector, ...finalized } = actual;
+  return { ...finalized, "errors": error_collector.to_obj() };
 }

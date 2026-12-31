@@ -40,6 +40,7 @@ const SERVER_CONFIG = await (async function() {
   }
   return bootstrapConfig(basefile, overrides);
 })();
+logger.level = SERVER_CONFIG.log_level;
 
 await load_biolink(SERVER_CONFIG.biolink);
 await load_trapi(SERVER_CONFIG.trapi);
@@ -129,8 +130,19 @@ if (MOCK_USER !== null) {
   const { seed_mock_queries } = await import('./mock/seed.mjs');
   await seed_mock_queries(TRANSLATOR_SERVICE.queryClient, QUERY_SERVICE, USER_SERVICE, MOCK_USER.id);
 }
-logger.info(SERVER_CONFIG, "Server configuration");
+logger.info({
+  config: {
+    ...SERVER_CONFIG,
+    secrets: undefined,
+    frontend: { ...SERVER_CONFIG.frontend, cached_queries: undefined }
+  }
+}, 'server_started');
 
+// TODO: Process lifecycle is unhandled.
+//   - The Postgres pools have no 'error' listener, so a lost idle connection crashes the process.
+//   - There is no uncaughtException handler, so the last output of a crash is a plain-text stack trace.
+//   - There is no SIGTERM/SIGINT drain, and entrypoint.sh starts node without exec, so node never
+//     receives SIGTERM in the container.
 httpserver.start_server(SERVER_CONFIG, {
   translatorService: TRANSLATOR_SERVICE,
   authService: AUTH_SERVICE,

@@ -49,7 +49,6 @@ class TranslatorService
       }
     } catch (err)
     {
-      logger.error(`An error occured while attempting to post a query: ${err}`);
       throw new QueryClientError(`Error posting query`, null, 'query', err);
     }
   }
@@ -86,7 +85,6 @@ class TranslatorService
     }
     catch (err)
     {
-      logger.error(`Error retrieving results for ${queryId}: '${err}'`);
       throw new QueryClientError(`Error retrieving results for ${queryId}`, queryId, 'result', err);
     }
   }

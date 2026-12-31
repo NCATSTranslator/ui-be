@@ -24,6 +24,7 @@ class UserAPIController {
     if (session_data && session_data.user) {
       return res.status(cmn.HTTP_CODE.SUCCESS).json(session_data.user);
     } else {
+      wutil.log_internal_server_error(req, 'Server error: couldn\'t find attached user');
       wutil.send_internal_server_error(res, 'Server error: couldn\'t find attached user');
     }
   }
@@ -67,6 +68,7 @@ class UserAPIController {
     try {
       const result = await this.user_service.createUserApiKey(user_id, name, time_expires);
       if (result === null) {
+        wutil.log_internal_server_error(req, 'Failed to create API key');
         return wutil.send_internal_server_error(res, 'Failed to create API key');
       }
       return res.status(cmn.HTTP_CODE.SUCCESS).json({
@@ -150,7 +152,7 @@ class UserAPIController {
     const include_deleted = req.query.include_deleted === 'true';
     const [projects, err] = await this._get_user_saves_data(user_id, include_deleted, SAVE_TYPE.PROJECT);
     if (err !== null) {
-      wutil.log_internal_server_error(req, `Failed to fetch projects from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to fetch projects from the database');
     }
     return res.status(cmn.HTTP_CODE.SUCCESS).json(projects);
@@ -182,7 +184,7 @@ class UserAPIController {
     const include_deleted = req.query.include_deleted === 'true';
     const [projects, err] = await this._get_user_saves_data(user_id, include_deleted, SAVE_TYPE.PROJECT);
     if (err !== null) {
-      wutil.log_internal_server_error(res, `Failed to fetch projects from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to fetch projects from the database');
     }
     const database_updates = [];
@@ -203,7 +205,8 @@ class UserAPIController {
       const result = await this.user_service.updateUserSaveBatch(database_updates);
       return res.status(cmn.HTTP_CODE.SUCCESS).json(result);
     } catch (err) {
-      return wutil.send_internal_server_error(res, `Error commiting projects updates to database. Got: ${err}`);
+      wutil.log_internal_server_error(req, err);
+      return wutil.send_internal_server_error(res, 'Failed to commit project updates to the database');
     }
   }
   async delete_user_projects(req, res, _next) {
@@ -216,7 +219,7 @@ class UserAPIController {
       const _ = await this.user_service.deleteUserSaveBatch(user_id, project_ids);
       return res.sendStatus(cmn.HTTP_CODE.SUCCESS);
     } catch (err) {
-      wutil.log_internal_server_error(req, `Failed to update projects from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to update projects from the database');
     }
   }
@@ -230,7 +233,7 @@ class UserAPIController {
       const _ = await this.user_service.restoreUserSaveBatch(user_id, project_ids);
       return res.sendStatus(cmn.HTTP_CODE.SUCCESS);
     } catch (err) {
-      wutil.log_internal_server_error(req, `Failed to update projects from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to update projects from the database');
     }
   }
@@ -419,7 +422,6 @@ class UserAPIController {
     const user_id = wutil.request_to_user_id(req);
     const canvas_ids = req.body;
     if (!cmn.is_array(canvas_ids) || !canvas_ids.every((id) => Number.isInteger(id))) {
-      req.log.warn(`Malformed canvas trash request: ${JSON.stringify(canvas_ids)}`);
       return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST,
         `Expected body to be a JSON array of canvas IDs. Got: ${JSON.stringify(canvas_ids)}`);
     }
@@ -436,7 +438,6 @@ class UserAPIController {
     const user_id = wutil.request_to_user_id(req);
     const canvas_ids = req.body;
     if (!cmn.is_array(canvas_ids) || !canvas_ids.every((id) => Number.isInteger(id))) {
-      req.log.warn(`Malformed canvas restore request: ${JSON.stringify(canvas_ids)}`);
       return wutil.send_error(res, cmn.HTTP_CODE.BAD_REQUEST,
         `Expected body to be a JSON array of canvas IDs. Got: ${JSON.stringify(canvas_ids)}`);
     }
@@ -614,7 +615,6 @@ class UserAPIController {
     try {
       const data = await this.user_service.get_node_data(user_id, canvas_id, entity_id);
       if (data === null) {
-        req.log.warn(`No node found for id ${entity_id} on canvas ${canvas_id}`);
         return wutil.send_error(res, cmn.HTTP_CODE.NOT_FOUND, `No node found for id ${entity_id} on canvas ${canvas_id}`);
       }
       return res.status(cmn.HTTP_CODE.SUCCESS).json(data);
@@ -631,7 +631,6 @@ class UserAPIController {
     try {
       const data = await this.user_service.get_edge_data(user_id, canvas_id, entity_id);
       if (data === null) {
-        req.log.warn(`No edge found for id ${entity_id} on canvas ${canvas_id}`);
         return wutil.send_error(res, cmn.HTTP_CODE.NOT_FOUND, `No edge found for id ${entity_id} on canvas ${canvas_id}`);
       }
       return res.status(cmn.HTTP_CODE.SUCCESS).json(data);

@@ -107,6 +107,33 @@ function _test_make_rule_transform_property() {
 
 function _test_make_rule_get_property() {
   return test.make_function_test({
+    failure_is_returned_with_a_capped_message: {
+      args: [{
+        source_key: "name",
+        target_key: "name"
+      }],
+      expected: [
+        { "name": null },
+        [
+          {
+            "key": "name",
+            "message": "Key: 'name' not found in object '{\"description\":\"A synthetic organic compound used in tests whose description is deliberately long enough that the error message naming the whole source object runs wel",
+            "context": { "agent": "infores:ara1" }
+          }
+        ]
+      ],
+      context: {
+        source: {
+          "description": "A synthetic organic compound used in tests whose description is deliberately long enough that the error message naming the whole source object runs well past the two hundred character limit on failure messages.",
+          "__context__": { "agent": "infores:ara1" }
+        },
+        target: {}
+      },
+      post: ({actual, case_context}) => test.apply_rules_and_collect_errors({
+        actual: (src, cxt) => [actual(src, cxt)],
+        case_context: case_context
+      })
+    },
     prop_exists: {
       args: [{
         source_key: "test-prop",
