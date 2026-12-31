@@ -2,6 +2,7 @@ export { main, _parse_max_expired_percent };
 
 import { parseArgs } from "node:util";
 import * as cmn from "../../lib/common.mjs";
+import { logger } from "../../lib/logger.mjs";
 import { ars_status_to_query_status } from "../../lib/ARSClient.mjs";
 import { ARS_BATCH_SIZE, is_main, load_config, make_query_service, make_translator_service } from "./cron-common.mjs";
 
@@ -61,9 +62,9 @@ if (is_main(import.meta.url)) {
   const query_service = make_query_service(config);
   try {
     const expire_count = await main(translator_service, query_service, max_expired_percent);
-    console.log(`Expired ${expire_count} queries`);
+    logger.info({ expire_count: expire_count }, "queries_expired");
   } catch (err) {
-    console.error(`Error occurred: ${err}`);
+    logger.error({ err: err }, "query_expire_failed");
     process.exitCode = 1;
   } finally {
     await query_service.stop();

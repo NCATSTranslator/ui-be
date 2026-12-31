@@ -1,6 +1,6 @@
 import { createHarness } from "#test/lib/api-harness.mjs";
 import {
-  read_queries, run_cron_script, start_fake_ars, start_scratch_database, store_queries
+  read_log_lines, read_queries, run_cron_script, start_fake_ars, start_scratch_database, store_queries
 } from "#test/lib/e2e-harness.mjs";
 
 const { check, fail, finish } = createHarness();
@@ -21,7 +21,7 @@ const cases = [
     ],
     script_args: [],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 1 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 1 }], stderr: "" },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -71,7 +71,7 @@ const cases = [
     ],
     script_args: [],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 0 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 0 }], stderr: "" },
       ars_requests: [
         {
           method: "POST",
@@ -125,7 +125,7 @@ const cases = [
     ars_records: [],
     script_args: [],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 0 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 0 }], stderr: "" },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -168,7 +168,7 @@ const cases = [
     ],
     script_args: [],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 0 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 0 }], stderr: "" },
       ars_requests: [],
       queries: [
         {
@@ -198,7 +198,7 @@ const cases = [
     ars_records: [],
     script_args: [],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 0 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 0 }], stderr: "" },
       ars_requests: [],
       queries: []
     }
@@ -233,9 +233,18 @@ const cases = [
     expected: {
       run: {
         exit_code: 1,
-        stdout: "",
-        stderr: "Error occurred: Error: The ARS has no record of 6 of 10 complete queries, "
-          + "which is over the limit of 50%. No query was expired.\n"
+        log_lines: [
+          {
+            level: 50,
+            msg: "query_expire_failed",
+            err: {
+              type: "Error",
+              message: "The ARS has no record of 6 of 10 complete queries, which is over the limit of 50%. "
+                + "No query was expired."
+            }
+          }
+        ],
+        stderr: ""
       },
       ars_requests: [
         {
@@ -297,7 +306,7 @@ const cases = [
     ],
     script_args: [],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 5 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 5 }], stderr: "" },
       ars_requests: [
         {
           method: "POST",
@@ -356,7 +365,7 @@ const cases = [
     ],
     script_args: [],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 9 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 9 }], stderr: "" },
       ars_requests: [
         {
           method: "POST",
@@ -414,7 +423,7 @@ const cases = [
     ],
     script_args: [],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 9 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 9 }], stderr: "" },
       ars_requests: [
         {
           method: "POST",
@@ -475,7 +484,7 @@ const cases = [
     ],
     script_args: ["--max-expired-percent", "100"],
     expected: {
-      run: { exit_code: 0, stdout: "Expired 10 queries\n", stderr: "" },
+      run: { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 10 }], stderr: "" },
       ars_requests: [
         {
           method: "POST",
@@ -538,9 +547,18 @@ const cases = [
     expected: {
       run: {
         exit_code: 1,
-        stdout: "",
-        stderr: "Error occurred: Error: The ARS has no record of 1 of 10 complete queries, "
-          + "which is over the limit of 0%. No query was expired.\n"
+        log_lines: [
+          {
+            level: 50,
+            msg: "query_expire_failed",
+            err: {
+              type: "Error",
+              message: "The ARS has no record of 1 of 10 complete queries, which is over the limit of 0%. "
+                + "No query was expired."
+            }
+          }
+        ],
+        stderr: ""
       },
       ars_requests: [
         {
@@ -586,8 +604,17 @@ const ars_failure_cases = [
     expected: {
       run: {
         exit_code: 1,
-        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
-          + "00000000-0000-4000-8000-000000000001\n"
+        failure_lines: [
+          {
+            level: 50,
+            msg: "query_expire_failed",
+            err: {
+              type: "QueryClientError",
+              message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        stderr: ""
       },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
@@ -606,8 +633,17 @@ const ars_failure_cases = [
     expected: {
       run: {
         exit_code: 1,
-        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
-          + "00000000-0000-4000-8000-000000000001\n"
+        failure_lines: [
+          {
+            level: 50,
+            msg: "query_expire_failed",
+            err: {
+              type: "QueryClientError",
+              message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        stderr: ""
       },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
@@ -629,7 +665,8 @@ try {
     const ars = await start_fake_ars(async () => ({ status: 200, body: JSON.stringify(ars_records) }));
     try {
       const run = await run_cron_script("expire-queries", database.port, ars.host, script_args);
-      check(run, expected.run, "exit code and output");
+      check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr }, expected.run,
+        "exit code and output");
       check(ars.requests, expected.ars_requests, "requests the ARS received");
       check(await read_queries(database.pool), expected.queries, "stored queries");
     } finally {
@@ -681,7 +718,9 @@ try {
   try {
     const run = await run_cron_script("expire-queries", database.port, paged_ars.host, []);
     const stored = await read_queries(database.pool);
-    check(run, { exit_code: 0, stdout: "Expired 2 queries\n", stderr: "" }, "exit code and output");
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
+      { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 2 }], stderr: "" },
+      "exit code and output");
     check(paged_ars.requests.map((request) => request.pks.length), [200, 1],
       "sizes of the requests the ARS received");
     check(new Set(paged_ars.requests.flatMap((request) => request.pks)).size, 201,
@@ -710,13 +749,27 @@ try {
   try {
     const run = await run_cron_script("expire-queries", database.port, failing_ars.host, []);
     const stored = await read_queries(database.pool);
-    check({ exit_code: run.exit_code, stderr: run.stderr },
+    check(
+      {
+        exit_code: run.exit_code,
+        failure_lines: read_log_lines(run.stdout).filter((line) => line.msg === "query_expire_failed"),
+        stderr: run.stderr
+      },
       {
         exit_code: 1,
-        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
-          + "00000000-0000-4000-8000-000000000201\n"
+        failure_lines: [
+          {
+            level: 50,
+            msg: "query_expire_failed",
+            err: {
+              type: "QueryClientError",
+              message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000201"
+            }
+          }
+        ],
+        stderr: ""
       },
-      "exit code and error output");
+      "exit code and failure output");
     check(failing_ars.requests.map((request) => request.pks.length), [200, 1],
       "sizes of the requests the ARS received");
     check(stored.filter((query) => query.status === "complete" && !query.was_updated).length, 201,
@@ -731,7 +784,14 @@ try {
     const ars = await start_fake_ars(async () => ars_answer);
     try {
       const run = await run_cron_script("expire-queries", database.port, ars.host, []);
-      check({ exit_code: run.exit_code, stderr: run.stderr }, expected.run, "exit code and error output");
+      check(
+        {
+          exit_code: run.exit_code,
+          failure_lines: read_log_lines(run.stdout).filter((line) => line.msg === "query_expire_failed"),
+          stderr: run.stderr
+        },
+        expected.run,
+        "exit code and failure output");
       check(ars.requests, expected.ars_requests, "requests the ARS received");
       check(await read_queries(database.pool), expected.queries, "stored queries");
     } finally {
@@ -744,13 +804,27 @@ try {
     { pk: "00000000-0000-4000-8000-000000000001", status: "complete", minutes_since_update: 60, metadata: {} }
   ]);
   const refused_run = await run_cron_script("expire-queries", database.port, "127.0.0.1:1", []);
-  check({ exit_code: refused_run.exit_code, stderr: refused_run.stderr },
+  check(
+    {
+      exit_code: refused_run.exit_code,
+      failure_lines: read_log_lines(refused_run.stdout).filter((line) => line.msg === "query_expire_failed"),
+      stderr: refused_run.stderr
+    },
     {
       exit_code: 1,
-      stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
-        + "00000000-0000-4000-8000-000000000001\n"
+      failure_lines: [
+        {
+          level: 50,
+          msg: "query_expire_failed",
+          err: {
+            type: "QueryClientError",
+            message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      stderr: ""
     },
-    "exit code and error output");
+    "exit code and failure output");
   check(await read_queries(database.pool),
     [{ pk: "00000000-0000-4000-8000-000000000001", status: "complete", metadata: {}, was_updated: false }],
     "stored queries");
@@ -773,7 +847,9 @@ try {
   });
   try {
     const run = await run_cron_script("expire-queries", database.port, racing_ars.host, []);
-    check(run, { exit_code: 0, stdout: "Expired 0 queries\n", stderr: "" }, "exit code and output");
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
+      { exit_code: 0, log_lines: [{ level: 30, msg: "queries_expired", expire_count: 0 }], stderr: "" },
+      "exit code and output");
     check(racing_ars.requests,
       [{ method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }],
       "requests the ARS received");
@@ -788,9 +864,24 @@ try {
   const idle_ars = await start_fake_ars(async () => ({ status: 200, body: "[]" }));
   try {
     const run = await run_cron_script("expire-queries", "1", idle_ars.host, []);
-    check({ exit_code: run.exit_code, stderr: run.stderr },
-      { exit_code: 1, stderr: "Error occurred: Error: connect ECONNREFUSED 127.0.0.1:1\n" },
-      "exit code and error output");
+    check(
+      {
+        exit_code: run.exit_code,
+        failure_lines: read_log_lines(run.stdout).filter((line) => line.msg === "query_expire_failed"),
+        stderr: run.stderr
+      },
+      {
+        exit_code: 1,
+        failure_lines: [
+          {
+            level: 50,
+            msg: "query_expire_failed",
+            err: { type: "Error", message: "connect ECONNREFUSED 127.0.0.1:1" }
+          }
+        ],
+        stderr: ""
+      },
+      "exit code and failure output");
     check(idle_ars.requests, [], "requests the ARS received");
   } finally {
     await idle_ars.stop();
