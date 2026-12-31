@@ -619,13 +619,14 @@ const ars_failure_cases = [
     expected: {
       run: {
         exit_code: 1,
-        failure_lines: [
+        log_lines: [
           {
             level: 50,
             msg: "query_reconcile_failed",
             err: {
               type: "QueryClientError",
-              message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+              message: "Error getting notification statuses",
+              upstreamError: { type: "HTTPError" }
             }
           }
         ],
@@ -658,13 +659,14 @@ const ars_failure_cases = [
     expected: {
       run: {
         exit_code: 1,
-        failure_lines: [
+        log_lines: [
           {
             level: 50,
             msg: "query_reconcile_failed",
             err: {
               type: "QueryClientError",
-              message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+              message: "Error getting notification statuses",
+              upstreamError: { type: "Error" }
             }
           }
         ],
@@ -745,11 +747,11 @@ try {
       check(
         {
           exit_code: run.exit_code,
-          failure_lines: read_log_lines(run.stdout).filter((line) => line.msg === "query_reconcile_failed"),
+          log_lines: read_log_lines(run.stdout),
           stderr: run.stderr
         },
         expected.run,
-        "exit code and failure output");
+        "exit code and output");
       check(ars.requests, expected.ars_requests, "requests the ARS received");
       check(await read_queries(database.pool), expected.queries, "stored queries");
     } finally {
@@ -770,24 +772,25 @@ try {
   check(
     {
       exit_code: refused_run.exit_code,
-      failure_lines: read_log_lines(refused_run.stdout).filter((line) => line.msg === "query_reconcile_failed"),
+      log_lines: read_log_lines(refused_run.stdout),
       stderr: refused_run.stderr
     },
     {
       exit_code: 1,
-      failure_lines: [
+      log_lines: [
         {
           level: 50,
           msg: "query_reconcile_failed",
           err: {
             type: "QueryClientError",
-            message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+            message: "Error getting notification statuses",
+            upstreamError: { type: "TypeError" }
           }
         }
       ],
       stderr: ""
     },
-    "exit code and failure output");
+    "exit code and output");
   check(await read_queries(database.pool),
     [
       {

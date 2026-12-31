@@ -145,7 +145,11 @@ async function run_cron_script(script, database_port, ars_host, script_args) {
 function read_log_lines(stdout) {
   return stdout.split("\n").filter((line) => line !== "").map((line) => {
     const { time, pid, hostname, err, ...fields } = JSON.parse(line);
-    return err === undefined ? fields : { ...fields, err: { type: err.type, message: err.message } };
+    if (err === undefined) {
+      return fields;
+    }
+    const upstream = err.upstreamError === undefined ? {} : { upstreamError: { type: err.upstreamError.type } };
+    return { ...fields, err: { type: err.type, message: err.message, ...upstream } };
   });
 }
 
