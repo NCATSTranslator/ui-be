@@ -149,8 +149,14 @@ function read_log_lines(stdout) {
     if (err === undefined) {
       return fields;
     }
-    const upstream = err.upstreamError === undefined ? {} : { upstreamError: { type: err.upstreamError.type } };
-    return { ...fields, err: { type: err.type, message: err.message, ...upstream } };
+    const log_error = { type: err.type, message: err.message };
+    if (err.upstreamError !== undefined) {
+      log_error.upstreamError = { type: err.upstreamError.type };
+      if (err.upstreamError.body !== undefined) {
+        log_error.upstreamError.body = err.upstreamError.body;
+      }
+    }
+    return { ...fields, err: log_error };
   });
 }
 

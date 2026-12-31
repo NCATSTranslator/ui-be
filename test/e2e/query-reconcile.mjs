@@ -759,6 +759,43 @@ try {
     }
   }
 
+  console.log("\nan error page sent by the ARS is left out of the log");
+  await store_queries(database.pool, [
+    {
+      pk: "00000000-0000-4000-8000-000000000001",
+      status: "running",
+      minutes_since_update: 6,
+      metadata: { aras: ["ara-a"] }
+    }
+  ]);
+  const error_page_ars = await start_fake_ars(async () => ({
+    status: 502,
+    body: "<html><body>ARS error page</body></html>"
+  }));
+  try {
+    const run = await run_cron_script("reconcile-query-state", database.port, error_page_ars.host, []);
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
+      {
+        exit_code: 1,
+        log_lines: [
+          {
+            level: 50,
+            msg: "query_reconcile_failed",
+            err: {
+              type: "QueryClientError",
+              message: "Error getting notification statuses",
+              upstreamError: { type: "HTTPError" }
+            }
+          }
+        ],
+        stderr: ""
+      },
+      "exit code and output");
+    check(run.stdout.includes("ARS error page"), false, "the error page is absent from the output");
+  } finally {
+    await error_page_ars.stop();
+  }
+
   console.log("\nan ARS that refuses the connection fails the run and changes no query");
   await store_queries(database.pool, [
     {
