@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url";
 import { pg } from "#lib/postgres_preamble.mjs";
 import { logger } from "#lib/logger.mjs";
 import { Migration_1741727990595 } from "../../utilities/migrations/1741727990595.add_tables_to_support_multi_query_management.mjs";
+import { Migration_1792621918157 } from "../../utilities/migrations/1792621918157.create_user_filter_state_table.mjs";
+import { Migration_1793047193744 } from "../../utilities/migrations/1793047193744.create_query_view_table.mjs";
+import { Migration_1793218190293 } from "../../utilities/migrations/1793218190293.create_query_working_view_table.mjs";
 import { Migration_1795552209969 } from "../../utilities/migrations/1795552209969.add_unique_index_on_queries_pk.mjs";
 
 const _REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -18,6 +21,41 @@ const _DATABASE_USER = "app_data";
 const _DATABASE_NAME = "app_data";
 const _READY_POLL_MS = 200;
 const _READY_TIMEOUT_MS = 30000;
+const _TABLES_WITHOUT_A_MIGRATION_SQL = `
+  CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    time_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+    time_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+    profile_pic_url TEXT,
+    data JSONB,
+    deleted BOOLEAN NOT NULL DEFAULT false
+  );
+  CREATE TABLE user_saved_data (
+    id SERIAL PRIMARY KEY,
+    user_id UUID NOT NULL,
+    save_type TEXT,
+    label TEXT,
+    notes TEXT,
+    ars_pkey UUID,
+    object_ref TEXT,
+    time_created TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    time_updated TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data JSONB,
+    deleted BOOLEAN DEFAULT false
+  );
+  CREATE INDEX user_saved_data_ars_pkey_idx ON user_saved_data (ars_pkey);
+  CREATE INDEX user_saved_data_label_idx ON user_saved_data (label);
+  CREATE INDEX user_saved_data_save_type_idx ON user_saved_data (save_type);
+  CREATE INDEX user_saved_data_user_id_idx ON user_saved_data (user_id);`;
+const _MIGRATIONS = [
+  Migration_1741727990595,
+  Migration_1792621918157,
+  Migration_1793047193744,
+  Migration_1793218190293,
+  Migration_1795552209969
+];
 
 async function start_scratch_database() {
   logger.level = "silent";
@@ -42,8 +80,10 @@ async function start_scratch_database() {
   });
   pool.on("error", () => {});
   await _wait_until_ready(pool);
-  await new Migration_1741727990595(pool).execute();
-  await new Migration_1795552209969(pool).execute();
+  await pool.query(_TABLES_WITHOUT_A_MIGRATION_SQL);
+  for (const migration of _MIGRATIONS) {
+    await new migration(pool).execute();
+  }
   return {
     pool: pool,
     port: port,
@@ -101,7 +141,9 @@ async function run_cron_script(script, database_port, ars_host, script_args) {
 }
 
 async function store_queries(pool, queries) {
-  await pool.query("TRUNCATE queries, query_to_user RESTART IDENTITY;");
+  await pool.query(`
+    TRUNCATE queries, query_to_user, query_view, query_working_view, user_filter_state, user_saved_data, users
+    RESTART IDENTITY;`);
   for (const query of queries) {
     await pool.query(`
       INSERT INTO queries (pk, status, time_updated, metadata)

@@ -654,15 +654,14 @@ try {
   }
 
   console.log("\nmore than 200 stale queries are asked about in batches of 200");
-  await database.pool.query("TRUNCATE queries, query_to_user RESTART IDENTITY;");
+  const batch_queries = [];
   const batch_records = [];
   for (let i = 1; i <= 201; i++) {
     const pk = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
-    await database.pool.query(`
-      INSERT INTO queries (pk, status, time_updated, metadata)
-      VALUES ($1, 'running', NOW() - INTERVAL '3 minutes', '{"aras": []}');`, [pk]);
+    batch_queries.push({ pk: pk, status: "running", minutes_since_update: 3, metadata: { aras: [] } });
     batch_records.push({ pk: pk, status: "Done", merged_list: [["mv-1", "ara-a"]], stats: null });
   }
+  await store_queries(database.pool, batch_queries);
   const batch_ars = await start_fake_ars(async () => ({ status: 200, body: JSON.stringify(batch_records) }));
   try {
     const run = await run_cron_script("reconcile-query-state", database.port, batch_ars.host, []);
