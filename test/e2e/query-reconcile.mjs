@@ -1,6 +1,6 @@
 import { createHarness } from "#test/lib/api-harness.mjs";
 import {
-  read_queries, run_cron_script, start_fake_ars, start_scratch_database, store_queries
+  read_log_lines, read_queries, run_cron_script, start_fake_ars, start_scratch_database, store_queries
 } from "#test/lib/e2e-harness.mjs";
 
 const { check, fail, finish } = createHarness();
@@ -25,7 +25,11 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Updated 1 rows\n", stderr: "" },
+      run: {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 1, timeout_count: 0 }],
+        stderr: ""
+      },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -58,7 +62,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "", stderr: "" },
+      run: { exit_code: 0, log_lines: [], stderr: "" },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -91,7 +95,11 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Updated 1 rows\n", stderr: "" },
+      run: {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 1, timeout_count: 0 }],
+        stderr: ""
+      },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -124,7 +132,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "", stderr: "" },
+      run: { exit_code: 0, log_lines: [], stderr: "" },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -157,7 +165,11 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Updated 1 rows\n", stderr: "" },
+      run: {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 1, timeout_count: 0 }],
+        stderr: ""
+      },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -190,7 +202,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "", stderr: "" },
+      run: { exit_code: 0, log_lines: [], stderr: "" },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -223,7 +235,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "", stderr: "" },
+      run: { exit_code: 0, log_lines: [], stderr: "" },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -249,7 +261,7 @@ const cases = [
     ],
     ars_records: [],
     expected: {
-      run: { exit_code: 0, stdout: "", stderr: "" },
+      run: { exit_code: 0, log_lines: [], stderr: "" },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -282,7 +294,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "", stderr: "" },
+      run: { exit_code: 0, log_lines: [], stderr: "" },
       ars_requests: [],
       queries: [
         {
@@ -337,7 +349,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "", stderr: "" },
+      run: { exit_code: 0, log_lines: [], stderr: "" },
       ars_requests: [],
       queries: [
         {
@@ -392,7 +404,7 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "", stderr: "" },
+      run: { exit_code: 0, log_lines: [], stderr: "" },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -431,7 +443,11 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Timed out 1 queries\n", stderr: "" },
+      run: {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 0, timeout_count: 1 }],
+        stderr: ""
+      },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -464,7 +480,11 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Updated 1 rows\n", stderr: "" },
+      run: {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 1, timeout_count: 0 }],
+        stderr: ""
+      },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -490,7 +510,11 @@ const cases = [
     ],
     ars_records: [],
     expected: {
-      run: { exit_code: 0, stdout: "Timed out 1 queries\n", stderr: "" },
+      run: {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 0, timeout_count: 1 }],
+        stderr: ""
+      },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -523,7 +547,11 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Timed out 1 queries\n", stderr: "" },
+      run: {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 0, timeout_count: 1 }],
+        stderr: ""
+      },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -556,7 +584,11 @@ const cases = [
       }
     ],
     expected: {
-      run: { exit_code: 0, stdout: "Updated 1 rows\n", stderr: "" },
+      run: {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 1, timeout_count: 0 }],
+        stderr: ""
+      },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
       ],
@@ -587,8 +619,17 @@ const ars_failure_cases = [
     expected: {
       run: {
         exit_code: 1,
-        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
-          + "00000000-0000-4000-8000-000000000001\n"
+        failure_lines: [
+          {
+            level: 50,
+            msg: "query_reconcile_failed",
+            err: {
+              type: "QueryClientError",
+              message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        stderr: ""
       },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
@@ -617,8 +658,17 @@ const ars_failure_cases = [
     expected: {
       run: {
         exit_code: 1,
-        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
-          + "00000000-0000-4000-8000-000000000001\n"
+        failure_lines: [
+          {
+            level: 50,
+            msg: "query_reconcile_failed",
+            err: {
+              type: "QueryClientError",
+              message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        stderr: ""
       },
       ars_requests: [
         { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
@@ -645,7 +695,8 @@ try {
     const ars = await start_fake_ars(async () => ({ status: 200, body: JSON.stringify(ars_records) }));
     try {
       const run = await run_cron_script("reconcile-query-state", database.port, ars.host, []);
-      check(run, expected.run, "exit code and output");
+      check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr }, expected.run,
+        "exit code and output");
       check(ars.requests, expected.ars_requests, "requests the ARS received");
       check(await read_queries(database.pool), expected.queries, "stored queries");
     } finally {
@@ -669,7 +720,13 @@ try {
       SELECT status, metadata, COUNT(*)::int AS count
       FROM queries
       GROUP BY status, metadata;`);
-    check(run, { exit_code: 0, stdout: "Updated 201 rows\n", stderr: "" }, "exit code and output");
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
+      {
+        exit_code: 0,
+        log_lines: [{ level: 30, msg: "queries_reconciled", update_count: 201, timeout_count: 0 }],
+        stderr: ""
+      },
+      "exit code and output");
     check(batch_ars.requests.map((request) => request.pks.length), [200, 1],
       "sizes of the requests the ARS received");
     check(new Set(batch_ars.requests.flatMap((request) => request.pks)).size, 201,
@@ -685,7 +742,14 @@ try {
     const ars = await start_fake_ars(async () => ars_answer);
     try {
       const run = await run_cron_script("reconcile-query-state", database.port, ars.host, []);
-      check({ exit_code: run.exit_code, stderr: run.stderr }, expected.run, "exit code and error output");
+      check(
+        {
+          exit_code: run.exit_code,
+          failure_lines: read_log_lines(run.stdout).filter((line) => line.msg === "query_reconcile_failed"),
+          stderr: run.stderr
+        },
+        expected.run,
+        "exit code and failure output");
       check(ars.requests, expected.ars_requests, "requests the ARS received");
       check(await read_queries(database.pool), expected.queries, "stored queries");
     } finally {
@@ -703,13 +767,27 @@ try {
     }
   ]);
   const refused_run = await run_cron_script("reconcile-query-state", database.port, "127.0.0.1:1", []);
-  check({ exit_code: refused_run.exit_code, stderr: refused_run.stderr },
+  check(
+    {
+      exit_code: refused_run.exit_code,
+      failure_lines: read_log_lines(refused_run.stdout).filter((line) => line.msg === "query_reconcile_failed"),
+      stderr: refused_run.stderr
+    },
     {
       exit_code: 1,
-      stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
-        + "00000000-0000-4000-8000-000000000001\n"
+      failure_lines: [
+        {
+          level: 50,
+          msg: "query_reconcile_failed",
+          err: {
+            type: "QueryClientError",
+            message: "Error getting notification statuses for pks: 00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      stderr: ""
     },
-    "exit code and error output");
+    "exit code and failure output");
   check(await read_queries(database.pool),
     [
       {
@@ -744,7 +822,9 @@ try {
   });
   try {
     const run = await run_cron_script("reconcile-query-state", database.port, racing_ars.host, []);
-    check(run, { exit_code: 0, stdout: "", stderr: "" }, "exit code and output");
+    check({ exit_code: run.exit_code, log_lines: read_log_lines(run.stdout), stderr: run.stderr },
+      { exit_code: 0, log_lines: [], stderr: "" },
+      "exit code and output");
     check(racing_ars.requests,
       [{ method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }],
       "requests the ARS received");
@@ -766,9 +846,24 @@ try {
   const unasked_ars = await start_fake_ars(async () => ({ status: 200, body: "[]" }));
   try {
     const run = await run_cron_script("reconcile-query-state", "1", unasked_ars.host, []);
-    check({ exit_code: run.exit_code, stderr: run.stderr },
-      { exit_code: 1, stderr: "Error occurred: Error: connect ECONNREFUSED 127.0.0.1:1\n" },
-      "exit code and error output");
+    check(
+      {
+        exit_code: run.exit_code,
+        failure_lines: read_log_lines(run.stdout).filter((line) => line.msg === "query_reconcile_failed"),
+        stderr: run.stderr
+      },
+      {
+        exit_code: 1,
+        failure_lines: [
+          {
+            level: 50,
+            msg: "query_reconcile_failed",
+            err: { type: "Error", message: "connect ECONNREFUSED 127.0.0.1:1" }
+          }
+        ],
+        stderr: ""
+      },
+      "exit code and failure output");
     check(unasked_ars.requests, [], "requests the ARS received");
   } finally {
     await unasked_ars.stop();

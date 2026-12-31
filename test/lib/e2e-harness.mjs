@@ -1,4 +1,6 @@
-export { start_scratch_database, start_fake_ars, run_cron_script, empty_tables, store_queries, read_queries }
+export {
+  start_scratch_database, start_fake_ars, run_cron_script, read_log_lines, empty_tables, store_queries, read_queries
+}
 
 import http from "node:http";
 import { execFileSync, spawn } from "node:child_process";
@@ -138,6 +140,13 @@ async function run_cron_script(script, database_port, ars_host, script_args) {
   } finally {
     rmSync(config_dir, { recursive: true, force: true });
   }
+}
+
+function read_log_lines(stdout) {
+  return stdout.split("\n").filter((line) => line !== "").map((line) => {
+    const { time, pid, hostname, err, ...fields } = JSON.parse(line);
+    return err === undefined ? fields : { ...fields, err: { type: err.type, message: err.message } };
+  });
 }
 
 async function empty_tables(pool) {

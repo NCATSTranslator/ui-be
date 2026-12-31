@@ -1,6 +1,7 @@
 export { main };
 
 import * as cmn from "../../lib/common.mjs";
+import { logger } from "../../lib/logger.mjs";
 import { ars_status_to_query_status, merged_versions_to_aras } from "../../lib/ARSClient.mjs";
 import { ARS_BATCH_SIZE, is_main, load_config, make_query_service, make_translator_service } from "./cron-common.mjs";
 
@@ -51,14 +52,11 @@ if (is_main(import.meta.url)) {
   const query_service = make_query_service(config);
   try {
     const { update_count, timeout_count } = await main(translator_service, query_service);
-    if (update_count > 0) {
-      console.log(`Updated ${update_count} rows`);
-    }
-    if (timeout_count > 0) {
-      console.log(`Timed out ${timeout_count} queries`);
+    if (update_count > 0 || timeout_count > 0) {
+      logger.info({ update_count: update_count, timeout_count: timeout_count }, "queries_reconciled");
     }
   } catch (err) {
-    console.error(`Error occurred: ${err}`);
+    logger.error({ err: err }, "query_reconcile_failed");
     process.exitCode = 1;
   } finally {
     await query_service.stop();
