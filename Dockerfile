@@ -12,8 +12,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends cron \
   && rm -rf /var/lib/apt/lists/* \
   && rm -rf ui-fe \
-  && rm -rf /root/.cache/* \
-  && touch /var/log/cron.log
+  && rm -rf /root/.cache/*
 
 ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["pubsub"]

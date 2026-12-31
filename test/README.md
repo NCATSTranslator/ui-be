@@ -147,3 +147,20 @@ Set `DB_TEST_CONFIG` to use a different base config file. `test/lib/db-harness.m
 - `rejects_with(promise, error_class)`: whether the promise rejects with that error class
 
 Report checks with `createHarness()` from `test/lib/api-harness.mjs`, and end each file with `await pool.end()` and `finish()`.
+
+# End-to-End Tests
+`test/e2e/` holds standalone tests that run the cron job scripts in `utilities/node/` as child processes, the way cron runs them, against a throwaway Postgres container and a fake ARS. They need Docker. The container is removed when a file finishes.
+
+```
+npm run test-e2e                    # every file in test/e2e/
+node test/e2e/query-reconcile.mjs   # a single file
+```
+
+`test/lib/e2e-harness.mjs` provides:
+- `start_scratch_database()`: starts the container, creates the schema, and returns `{ pool, port, stop }`
+- `start_fake_ars(answer)`: starts a local listener that answers each request with the `{ status, body }` returned by `answer`, and returns `{ host, requests, stop }`
+- `run_cron_script(script, database_port, ars_host, script_args, config_overrides)`: runs the script with `configurations/mock.json` pointed at the given database and ARS, and returns `{ exit_code, stdout, stderr }`
+- `read_log_lines(stdout)`: the run's JSON log lines without `time`, `pid` and `hostname`, with each error reduced to its type and message, plus the type of its upstream error when it has one
+- `store_queries(pool, queries)`, `read_queries(pool)` and `empty_tables(pool)`: write and read the rows a case works with
+
+Report checks with `createHarness()` from `test/lib/api-harness.mjs`. Its `check(actual, expected, msg)` compares deeply and prints both values on a mismatch.

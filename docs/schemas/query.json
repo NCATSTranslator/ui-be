@@ -131,7 +131,8 @@
         "enum": [
           "running",
           "complete",
-          "error"
+          "error",
+          "expired"
         ],
         "description": "Query status"
       },

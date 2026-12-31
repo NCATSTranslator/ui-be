@@ -1,5 +1,6 @@
 export { QueryStorePostgres };
-import { pg, pgExec, pgExecTrans } from '../lib/postgres_preamble.mjs';
+import { pg, pgExec } from '../lib/postgres_preamble.mjs';
+import * as cmn from '../lib/common.mjs';
 import { Query } from '../models/Query.mjs';
 
 class QueryStorePostgres {
@@ -48,8 +49,7 @@ class QueryStorePostgres {
     const res = await pgExec(this.pool, `
       SELECT *
       FROM queries
-      WHERE status = 'running'
-        AND time_updated < NOW() - INTERVAL '2 minutes';`);
+      WHERE ${_sql_is_stale('queries')};`);
     return res.rows.map(row => new Query(row));
   }
 
@@ -61,43 +61,42 @@ class QueryStorePostgres {
     return res.rowCount;
   }
 
-  async delete_lost_queries(pks) {
-    return pgExecTrans(this.pool, async (client) => {
-      const lost = await client.query(`
-        SELECT id, pk
-        FROM queries
-        WHERE pk = ANY($1::uuid[])
-          AND status = 'running'
-          AND time_created < NOW() - INTERVAL '24 hours'
-        FOR UPDATE
-      `, [pks]);
-      if (lost.rows.length === 0) return 0;
-      const lost_ids = lost.rows.map(row => row.id);
-      const lost_pks = lost.rows.map(row => row.pk);
-      await client.query(`DELETE FROM query_working_view WHERE qid = ANY($1::int[])`, [lost_ids]);
-      await client.query(`DELETE FROM query_view WHERE qid = ANY($1::int[])`, [lost_ids]);
-      await client.query(`DELETE FROM query_to_user WHERE qid = ANY($1::int[])`, [lost_ids]);
-      await client.query(`
-        DELETE FROM user_saved_data
-        WHERE save_type = 'query'
-          AND ars_pkey = ANY($1::uuid[])
-      `, [lost_pks]);
-      await client.query(`
-        UPDATE user_saved_data
-        SET data = jsonb_set(data, '{pks}', (
-          SELECT COALESCE(jsonb_agg(project_pk ORDER BY position), '[]'::jsonb)
-          FROM jsonb_array_elements(data->'pks') WITH ORDINALITY AS project_pks(project_pk, position)
-          WHERE NOT ((project_pk #>> '{}') = ANY($1::text[]))
-        ))
-        WHERE save_type = 'project'
-          AND data->'pks' ?| $1::text[]
-      `, [lost_pks]);
-      const res = await client.query(`DELETE FROM queries WHERE id = ANY($1::int[])`, [lost_ids]);
-      return res.rowCount;
-    });
+  async time_out_queries() {
+    const res = await pgExec(this.pool, `
+      UPDATE queries
+      SET
+        status = 'error',
+        time_updated = NOW(),
+        metadata = COALESCE(metadata, '{}'::jsonb)
+          || jsonb_build_object('error_details', jsonb_build_object('reason', $1::text))
+      WHERE status = 'running'
+        AND time_updated < NOW() - INTERVAL '5 minutes';`, [cmn.QUERY_ERROR_REASON.TIMEOUT]);
+    return res.rowCount;
   }
 
-  async UNSAFE_batch_update(queries) {
+  async get_query_ids_by_status(status, after_id, limit) {
+    const res = await pgExec(this.pool, `
+      SELECT id, pk
+      FROM queries
+      WHERE status = $1
+        AND id > $2
+      ORDER BY id
+      LIMIT $3;`, [status, after_id, limit]);
+    return res.rows;
+  }
+
+  async set_query_status(pks, from_status, to_status) {
+    const res = await pgExec(this.pool, `
+      UPDATE queries
+      SET
+        status = $3,
+        time_updated = NOW()
+      WHERE pk = ANY($1::uuid[])
+        AND status = $2;`, [pks, from_status, to_status]);
+    return res.rowCount;
+  }
+
+  async UNSAFE_update_stale_queries(queries) {
     const sql_values = [];
     const params = [];
     let p = 1;
@@ -115,7 +114,8 @@ class QueryStorePostgres {
       FROM (
         VALUES ${sql_values.join(",\n")}
       ) AS v(pk, status, time_updated, metadata)
-      WHERE q.pk = v.pk`, params);
+      WHERE q.pk = v.pk
+        AND ${_sql_is_stale('q')}`, params);
     return res.rowCount;
   }
 
@@ -127,4 +127,8 @@ class QueryStorePostgres {
     }
     return query;
   }
+}
+
+function _sql_is_stale(q) {
+  return `${q}.status = 'running' AND ${q}.time_updated < NOW() - INTERVAL '2 minutes'`;
 }

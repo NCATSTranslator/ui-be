@@ -1,6 +1,7 @@
 export { ARSCallbackxQueryServiceAdapter };
 import { logger } from '../lib/logger.mjs';
 import * as cmn from '../lib/common.mjs';
+import { merged_versions_to_aras } from '../lib/ARSClient.mjs';
 
 class ARSCallbackxQueryServiceAdapter {
   processQueryUpdate(queryUpdate) {
@@ -15,8 +16,7 @@ class ARSCallbackxQueryServiceAdapter {
     switch (eventType) {
       case _UPDATE_EVENT.MV_AVAILABLE:
       case _UPDATE_EVENT.ARS_COMPLETE: {
-        update.aras = cmn.json_get(queryUpdate, 'merged_versions_list').map(idAraPair => idAraPair[1]);
-        update.aras.reverse();
+        update.aras = merged_versions_to_aras(cmn.json_get(queryUpdate, 'merged_versions_list'));
         const resultCount = cmn.json_get(queryUpdate, 'results_count', null);
         const auxGraphCount = cmn.json_get(queryUpdate, 'aux_graph_count', null);
         if (resultCount !== null || auxGraphCount !== null) {

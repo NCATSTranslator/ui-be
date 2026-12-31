@@ -112,8 +112,7 @@ class TranslatorService
     try {
       return await this.queryClient.get_notification_statuses(pks);
     } catch (err) {
-      logger.error(`Error getting notification statuses. Got error:'${err}'`);
-      throw new QueryClientError(`Error getting notification statuses for pks: ${pks}`);
+      throw new QueryClientError('Error getting notification statuses', null, 'notification_statuses', err);
     }
   }
 }

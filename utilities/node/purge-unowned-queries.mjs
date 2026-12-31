@@ -1,36 +1,18 @@
-import { pg } from "../../lib/postgres_preamble.mjs";
-import { bootstrapConfig } from "../../lib/config.mjs";
-import { QueryStorePostgres } from "../../stores/QueryStorePostgres.mjs";
-import { QueryService } from "../../services/QueryService.mjs";
+import { logger } from "../../lib/logger.mjs";
+import { load_config, make_query_service } from "./cron-common.mjs";
 
-const SERVER_CONFIG = await (async function() {
-  let basefile, overrides = null;
-  if (process.argv.length === 3) {
-    basefile = process.argv[2];
-  } else if (process.argv.length === 4) {
-    basefile = process.argv[2];
-    overrides = process.argv[3];
-  } else {
-    throw new Error(`Unsupported number of args (${process.argv.length}) at startup. Exiting.`);
-  }
-  return bootstrapConfig(basefile, overrides);
-})();
-
-const query_service = (function (config) {
-  const db_pool = new pg.Pool({
-    ...config.storage.pg,
-    password: config.secrets.pg.password,
-    ssl: config.db_conn.ssl
-  });
-  return new QueryService(new QueryStorePostgres(db_pool), null);
-})(SERVER_CONFIG);
-
+let query_service = null;
 try {
+  const config = await load_config();
+  logger.level = config.log_level;
+  query_service = make_query_service(config);
   const delete_count = await query_service.delete_unowned_queries();
-  console.log(`Deleted ${delete_count} unowned queries`);
+  logger.info({ delete_count: delete_count }, "queries_purged");
 } catch (err) {
-  console.error(`Error occurred: ${err}`);
+  logger.error({ err: err }, "query_purge_failed");
   process.exitCode = 1;
 } finally {
-  await query_service.stop();
+  if (query_service !== null) {
+    await query_service.stop();
+  }
 }

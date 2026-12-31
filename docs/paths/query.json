@@ -34,7 +34,7 @@
           }
         },
         "400": {
-          "description": "Malformed request"
+          "description": "Malformed request, or the pid is not one of the user's projects"
         },
         "401": {
           "description": "The request includes a pid without a valid session or API key, or presents an invalid API key"
