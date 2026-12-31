@@ -571,6 +571,69 @@ const cases = [
   }
 ];
 
+const ars_failure_cases = [
+  {
+    name: "an ARS that answers with a server error fails the run and changes no query",
+    queries: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "running",
+        minutes_since_update: 6,
+        metadata: { aras: ["ara-a"] }
+      }
+    ],
+    ars_answer: { status: 500, body: "{\"detail\": \"Internal Server Error\"}" },
+    expected: {
+      run: {
+        exit_code: 1,
+        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
+          + "00000000-0000-4000-8000-000000000001\n"
+      },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "running",
+          metadata: { aras: ["ara-a"] },
+          was_updated: false
+        }
+      ]
+    }
+  },
+  {
+    name: "an ARS that answers with a body that is not JSON fails the run and changes no query",
+    queries: [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "running",
+        minutes_since_update: 6,
+        metadata: { aras: ["ara-a"] }
+      }
+    ],
+    ars_answer: { status: 200, body: "<html>Bad Gateway</html>" },
+    expected: {
+      run: {
+        exit_code: 1,
+        stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
+          + "00000000-0000-4000-8000-000000000001\n"
+      },
+      ars_requests: [
+        { method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }
+      ],
+      queries: [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "running",
+          metadata: { aras: ["ara-a"] },
+          was_updated: false
+        }
+      ]
+    }
+  }
+];
+
 function check(actual, expected, message) {
   const is_same = isDeepStrictEqual(actual, expected);
   ok(is_same, message);
@@ -580,29 +643,37 @@ function check(actual, expected, message) {
   }
 }
 
+async function store_queries(pool, queries) {
+  await pool.query("TRUNCATE queries, query_to_user RESTART IDENTITY;");
+  for (const query of queries) {
+    await pool.query(`
+      INSERT INTO queries (pk, status, time_updated, metadata)
+      VALUES ($1, $2, NOW() - make_interval(mins => $3), $4);`,
+      [query.pk, query.status, query.minutes_since_update, query.metadata]);
+  }
+}
+
+async function read_queries(pool) {
+  const stored = await pool.query(`
+    SELECT pk, status, metadata, time_updated > NOW() - INTERVAL '1 minute' AS was_updated
+    FROM queries
+    ORDER BY pk;`);
+  return stored.rows;
+}
+
 console.log("# reconcile-query-state");
 let database = null;
 try {
   database = await start_scratch_database();
   for (const { name, queries, ars_records, expected } of cases) {
     console.log(`\n${name}`);
-    await database.pool.query("TRUNCATE queries, query_to_user RESTART IDENTITY;");
-    for (const query of queries) {
-      await database.pool.query(`
-        INSERT INTO queries (pk, status, time_updated, metadata)
-        VALUES ($1, $2, NOW() - make_interval(mins => $3), $4);`,
-        [query.pk, query.status, query.minutes_since_update, query.metadata]);
-    }
-    const ars = await start_fake_ars(ars_records);
+    await store_queries(database.pool, queries);
+    const ars = await start_fake_ars(async () => ({ status: 200, body: JSON.stringify(ars_records) }));
     try {
       const run = await run_cron_script("reconcile-query-state", database.port, ars.host);
-      const stored = await database.pool.query(`
-        SELECT pk, status, metadata, time_updated > NOW() - INTERVAL '1 minute' AS was_updated
-        FROM queries
-        ORDER BY pk;`);
       check(run, expected.run, "exit code and output");
       check(ars.requests, expected.ars_requests, "requests the ARS received");
-      check(stored.rows, expected.queries, "stored queries");
+      check(await read_queries(database.pool), expected.queries, "stored queries");
     } finally {
       await ars.stop();
     }
@@ -618,7 +689,7 @@ try {
       VALUES ($1, 'running', NOW() - INTERVAL '3 minutes', '{"aras": []}');`, [pk]);
     batch_records.push({ pk: pk, status: "Done", merged_list: [["mv-1", "ara-a"]], stats: null });
   }
-  const batch_ars = await start_fake_ars(batch_records);
+  const batch_ars = await start_fake_ars(async () => ({ status: 200, body: JSON.stringify(batch_records) }));
   try {
     const run = await run_cron_script("reconcile-query-state", database.port, batch_ars.host);
     const stored = await database.pool.query(`
@@ -633,6 +704,101 @@ try {
     check(stored.rows, [{ status: "complete", metadata: { aras: ["ara-a"] }, count: 201 }], "stored queries");
   } finally {
     await batch_ars.stop();
+  }
+
+  for (const { name, queries, ars_answer, expected } of ars_failure_cases) {
+    console.log(`\n${name}`);
+    await store_queries(database.pool, queries);
+    const ars = await start_fake_ars(async () => ars_answer);
+    try {
+      const run = await run_cron_script("reconcile-query-state", database.port, ars.host);
+      check({ exit_code: run.exit_code, stderr: run.stderr }, expected.run, "exit code and error output");
+      check(ars.requests, expected.ars_requests, "requests the ARS received");
+      check(await read_queries(database.pool), expected.queries, "stored queries");
+    } finally {
+      await ars.stop();
+    }
+  }
+
+  console.log("\nan ARS that refuses the connection fails the run and changes no query");
+  await store_queries(database.pool, [
+    {
+      pk: "00000000-0000-4000-8000-000000000001",
+      status: "running",
+      minutes_since_update: 6,
+      metadata: { aras: ["ara-a"] }
+    }
+  ]);
+  const refused_run = await run_cron_script("reconcile-query-state", database.port, "127.0.0.1:1");
+  check({ exit_code: refused_run.exit_code, stderr: refused_run.stderr },
+    {
+      exit_code: 1,
+      stderr: "Error occurred: QueryClientError: Error getting notification statuses for pks: "
+        + "00000000-0000-4000-8000-000000000001\n"
+    },
+    "exit code and error output");
+  check(await read_queries(database.pool),
+    [
+      {
+        pk: "00000000-0000-4000-8000-000000000001",
+        status: "running",
+        metadata: { aras: ["ara-a"] },
+        was_updated: false
+      }
+    ],
+    "stored queries");
+
+  console.log("\na query completed by a callback while the ARS is answering is not overwritten");
+  await store_queries(database.pool, [
+    {
+      pk: "00000000-0000-4000-8000-000000000001",
+      status: "running",
+      minutes_since_update: 3,
+      metadata: { aras: ["ara-a"] }
+    }
+  ]);
+  const racing_ars = await start_fake_ars(async () => {
+    await database.pool.query(`
+      UPDATE queries
+      SET status = 'complete', time_updated = NOW(), metadata = '{"aras": ["ara-c"]}'
+      WHERE pk = '00000000-0000-4000-8000-000000000001';`);
+    return {
+      status: 200,
+      body: JSON.stringify([
+        { pk: "00000000-0000-4000-8000-000000000001", status: "Error", merged_list: null, stats: null }
+      ])
+    };
+  });
+  try {
+    const run = await run_cron_script("reconcile-query-state", database.port, racing_ars.host);
+    check(run, { exit_code: 0, stdout: "", stderr: "" }, "exit code and output");
+    check(racing_ars.requests,
+      [{ method: "POST", path: "/ars/api/get_status", pks: ["00000000-0000-4000-8000-000000000001"] }],
+      "requests the ARS received");
+    check(await read_queries(database.pool),
+      [
+        {
+          pk: "00000000-0000-4000-8000-000000000001",
+          status: "complete",
+          metadata: { aras: ["ara-c"] },
+          was_updated: true
+        }
+      ],
+      "stored queries");
+  } finally {
+    await racing_ars.stop();
+  }
+
+  console.log("\nan unreachable database fails the run before the ARS is asked");
+  const unasked_ars = await start_fake_ars(async () => ({ status: 200, body: "[]" }));
+  try {
+    const run = await run_cron_script("reconcile-query-state", "1", unasked_ars.host);
+    check({ exit_code: run.exit_code, stderr: run.stderr },
+      { exit_code: 1, stderr: "Error occurred: Error: connect ECONNREFUSED 127.0.0.1:1\n" },
+      "exit code and error output");
+    check(unasked_ars.requests, [], "requests the ARS received");
+  } finally {
+    await unasked_ars.stop();
   }
 } catch (err) {
   fail(`unexpected error: ${err.stack}`);

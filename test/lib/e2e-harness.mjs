@@ -54,16 +54,17 @@ async function start_scratch_database() {
   };
 }
 
-async function start_fake_ars(records) {
+async function start_fake_ars(answer) {
   const requests = [];
   const server = http.createServer((req, res) => {
-    let body = "";
-    req.on("data", (chunk) => { body += chunk; });
-    req.on("end", () => {
-      const pks = JSON.parse(body).pks;
-      requests.push({ method: req.method, path: req.url, pks: pks });
+    let request_body = "";
+    req.on("data", (chunk) => { request_body += chunk; });
+    req.on("end", async () => {
+      requests.push({ method: req.method, path: req.url, pks: JSON.parse(request_body).pks });
+      const { status, body } = await answer();
+      res.statusCode = status;
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify(records));
+      res.end(body);
     });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
