@@ -23,6 +23,11 @@
     "use_pubsub": true,
     "use_trapi_validation": true
   },
+  "summarizer_endpoint": {
+    "protocol": "http",
+    "host": "translator-ui-trapi-summarizer.ui.svc.cluster.local",
+    "summary_uri": "/summary-streaming"
+  },
   "annotation_endpoint": {
     "host": "biothings.test.transltr.io",
     "fields": [

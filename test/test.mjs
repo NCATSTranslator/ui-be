@@ -37,6 +37,7 @@ import {test_once_registry} from "#test/OnceRegistry.mjs";
 import {test_query_submission} from "#test/query-submission.mjs";
 import {test_user_projects} from "#test/user-projects.mjs";
 import {test_query_reconcile} from "#test/query-reconcile.mjs";
+import {test_summarizer_proxy} from "#test/summarizer-proxy.mjs";
 import {test_move_drug_labels_out_of_edge_publications} from "#test/migrations/move-drug-labels-out-of-edge-publications.mjs";
 
 logger.level = "silent";
@@ -78,4 +79,5 @@ await test_once_registry();
 await test_query_submission();
 await test_user_projects();
 await test_query_reconcile();
+await test_summarizer_proxy();
 await test_move_drug_labels_out_of_edge_publications();
