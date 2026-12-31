@@ -152,7 +152,7 @@ class UserAPIController {
     const include_deleted = req.query.include_deleted === 'true';
     const [projects, err] = await this._get_user_saves_data(user_id, include_deleted, SAVE_TYPE.PROJECT);
     if (err !== null) {
-      wutil.log_internal_server_error(req, `Failed to fetch projects from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to fetch projects from the database');
     }
     return res.status(cmn.HTTP_CODE.SUCCESS).json(projects);
@@ -184,7 +184,7 @@ class UserAPIController {
     const include_deleted = req.query.include_deleted === 'true';
     const [projects, err] = await this._get_user_saves_data(user_id, include_deleted, SAVE_TYPE.PROJECT);
     if (err !== null) {
-      wutil.log_internal_server_error(req, `Failed to fetch projects from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to fetch projects from the database');
     }
     const database_updates = [];
@@ -219,7 +219,7 @@ class UserAPIController {
       const _ = await this.user_service.deleteUserSaveBatch(user_id, project_ids);
       return res.sendStatus(cmn.HTTP_CODE.SUCCESS);
     } catch (err) {
-      wutil.log_internal_server_error(req, `Failed to update projects from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to update projects from the database');
     }
   }
@@ -233,7 +233,7 @@ class UserAPIController {
       const _ = await this.user_service.restoreUserSaveBatch(user_id, project_ids);
       return res.sendStatus(cmn.HTTP_CODE.SUCCESS);
     } catch (err) {
-      wutil.log_internal_server_error(req, `Failed to update projects from the database. Got error: ${err}`);
+      wutil.log_internal_server_error(req, err);
       return wutil.send_internal_server_error(res, 'Failed to update projects from the database');
     }
   }
