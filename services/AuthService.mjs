@@ -292,6 +292,9 @@ class AuthService {
     }
   }
 
+  // TODO: createNewUnauthSession, createNewAuthSession and retrieveSessionByToken call the session store without
+  //   await. A rejected store call therefore skips their catch blocks: the error is not logged here and reaches
+  //   the caller as a rejection instead of a null result.
   async createNewUnauthSession(SSOData) {
     let res = null;
     try {
